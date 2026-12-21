@@ -28,13 +28,12 @@
 
 “Live 模型”并非单指某一种网络结构，而是围绕**亚秒级交互、自然韵律、打断控制、跨模态时序对齐与工具执行**演化出的四代技术路线：
 
-```mermaid
-flowchart TD
-    G1["第一代：串行级联管线 (ASR -> LLM -> TTS，延迟 800ms-2s+)"] --> G2["第二代：半双工原生 S2S (统一音文 Token + VAD 切分)"]
-    G2 --> G3["第三代：原生全双工 (并行双轨/交错流，边听边说、自然打断)"]
-    G3 --> G4A["第四代路线 A：单模型异步思考 (Gemini 4 Live / StepAudio 3)"]
-    G3 --> G4B["第四代路线 B：前后端解耦协同 (GPT-Live / Qwen-Audio-3.1-Live)"]
-```
+- **第一代 · 串行级联管线**：`ASR → LLM → TTS`（延迟 800 ms–2 s+）
+- **第二代 · 半双工原生 S2S**：统一音文 Token + VAD 切分
+- **第三代 · 原生全双工**：并行双轨/交错流，边听边说、自然打断
+- **第四代 · 快慢双系统 Live**：
+  - **路线 A（单模型异步思考）**：Gemini 4 Live / StepAudio 3
+  - **路线 B（前后端解耦协同）**：GPT-Live / Qwen-Audio-3.1-Live
 
 ### 四代路线的工程取舍
 
@@ -45,8 +44,7 @@ flowchart TD
 | **3. 原生全双工** | 双向连续音频流并行建模，取消硬性轮次切分 | 最接近真人的对话节奏、支持抢话与附和 | 纯小参数端侧/轻量全双工模型推理深度有限 | Kyutai Moshi、NVIDIA PersonaPlex-7B、SeedRealtime、MiniCPM-o 4.5 |
 | **4. 快慢双系统 Live** | 全双工/超低延迟交互层 + 异步深度思考或后台模型委派 | **同时兼得亚秒级响应与复杂多步 Agent 任务能力** | 状态同步复杂、长视频流上下文与会话时长仍受限 | **Gemini 4 Live**、**GPT-Live-1.2**、**Qwen-Audio-3.1-Live**、**StepAudio 3 Realtime** |
 
-> [!TIP]
-> **一个反直觉的 2026 现实**：串行级联架构并没有被端到端 S2S 彻底淘汰。在企业客服等强流程、强合规场景中，借助 SSM（状态空间模型）TTS 与深度协同设计的 Agent Harness，**优化级联方案（如 Cartesia Managed Agents）仍在盲测榜（Speech Agent Arena）名列前茅**。
+> **补充说明**：串行级联架构并没有被端到端 S2S 彻底淘汰。在企业客服等强流程、强合规场景中，借助 SSM（状态空间模型）TTS 与深度协同设计的 Agent Harness，**优化级联方案（如 Cartesia Managed Agents）仍在盲测榜（Speech Agent Arena）名列前茅**。
 
 ---
 
@@ -56,13 +54,11 @@ Google 是目前在**原生音视频全模态 Live API** 生态上迭代节奏�
 
 ### 1. Gemini Live 产品演进时间线（2025–2026）
 
-```mermaid
-flowchart TD
-    T1["2025.04 - Gemini 2.0 Flash Live (实时双向语音起步)"] --> T2["2025.12 - Gemini 2.5 Flash Native Audio Preview"]
-    T2 --> T3["2026.03 - Gemini 3.1 Flash Live (响应速度与对话优化)"]
-    T3 --> T4["2026.09 - Gemini 3.8 Live (拆分普通版与深度思考版)"]
-    T4 --> T5["2026.12.02 - Gemini 4 Live 与 Live Translate (统一端点 + 0.39s 首音 + 主动视频)"]
-```
+- **2025.04 · Gemini 2.0 Flash Live**：实时双向语音起步
+- **2025.12 · Gemini 2.5 Flash Native Audio Preview**：原生音频预览版
+- **2026.03 · Gemini 3.1 Flash Live**：响应速度与对话体验优化
+- **2026.09 · Gemini 3.8 Live**：拆分为标准对话版与深度思考版
+- **2026.12.02 · Gemini 4 Live & Live Translate**：统一端点 + 0.39 s 首音 + Proactive Video 主动视频感知
 
 ### 2. Gemini 4 Live（`gemini-4-live`）五大核心升级
 

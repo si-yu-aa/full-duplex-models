@@ -60,7 +60,7 @@
 - **Omni-Flow（串行展平 TDM）**：约定第 $k$ 秒（$k = 1, 2, 3, \dots$）对应物理时间段 $[(k-1)\text{ s},\; k\text{ s}]$。每到整秒时刻 $t = k\text{ s}$ 刚录满本秒的视觉 $V_k$ 与音频 $A_k$，就往同一份 Qwen3-8B KV Cache 尾部依次追加三段，最终落盘成第 $k$ 个完整单元 $g_k$：
 
 $$
-g_k = \big[\,\underbrace{\langle\text{unit}\rangle,\; V_k\,(64\text{ tok}),\; A_k\,(10\text{ tok})}_{\text{① 代码 Prefill 输入}},\; \underbrace{O_k}_{\text{② 模型 Decode 写回 KV}},\; \underbrace{\langle/\text{unit}\rangle}_{\text{③ 代码硬合盖}}\,\big], \qquad \text{Sequence} = g_1;\, g_2;\, g_3;\, \dots
+g_k = \big[\,\underbrace{\langle\text{unit}\rangle,\; V_k\,(64\text{ tok}),\; A_k\,(10\text{ tok})}_{\text{(1) 代码 Prefill 输入}},\; \underbrace{O_k}_{\text{(2) 模型 Decode 写回 KV}},\; \underbrace{\langle/\text{unit}\rangle}_{\text{(3) 代码硬合盖}}\,\big], \qquad \text{Sequence} = g_1;\, g_2;\, g_3;\, \dots
 $$
 
 把官方横轴时间 × 纵轴分层示意图按**真实物理墙钟**细化展开（`0.0 s → 5.0 s`），就能一眼看清「物理并行」与「KV 因果顺序」如何丝毫不打架：

@@ -49,9 +49,7 @@
    - 旁边顺手挂一个很轻量的实时语音听写器（叫 **`RNN-T`**），它干两件杂活：在网页上实时打出你说的话，顺便充当**话权失灵时的外挂保底刹车**（下节细拆）。
 2. **大脑（`Nemotron-Nano-9B` 混合主干 + `1 : 1 : 2` 三路加权融合）**：
    - 它的底层不是纯 Transformer，而是 **Hybrid Mamba / Transformer 混合架构**——可以理解成把“省显存的固定记忆笔记（Mamba 递归态）”和“能精准回头查原文的注意力（Transformer KV）”混在一起；
-   - **什么是图里的 `1 : 1 : 2` 融合？** 它**不是拼维度**，而是每 80 ms 把三路同维向量按权重**逐元素相加**成一个输入向量送进主干（源码 [`pipeline.cpp#L277-L285`](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/s2s/pipeline.cpp#L277-L285)、[`pipeline.h#L47-L49`](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/s2s/pipeline.h#L47-L49)）：
-     $$x^{(t)} = 1.0 \cdot e_{\text{audio}}^{(t)} + 1.0 \cdot e_{\text{text}}^{(t-1)} + 2.0 \cdot e_{\text{fn}}^{(t-1)}$$
-     其中三项依次是「当前帧用户音频（权 `1.0`）+ 上一拍口语文本（权 `1.0`）+ 上一拍工具通道 token（权 `2.0`）」。**之所以特意把工具通道放大 2 倍**，是因为 99% 的帧里工具通道都在吐 `PAD`，只有极稀有的几十帧才会冒出 `<SOTC>` / JSON 或外部灌回来的 `<TOOL_RESPONSE>`；调高权重相当于把工具信号“音量放大一倍”，防止被连续语音和口语流稀释。
+   - **什么是图里的 `1 : 1 : 2` 融合？** 它**不是拼维度**，而是每 80 ms 把三路同维向量按权重**逐元素相加**成一个输入向量送进主干（源码 [`pipeline.cpp#L277-L285`](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/s2s/pipeline.cpp#L277-L285)、[`pipeline.h#L47-L49`](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/s2s/pipeline.h#L47-L49)）：$x^{(t)} = 1.0 \cdot e_{\text{audio}}^{(t)} + 1.0 \cdot e_{\text{text}}^{(t-1)} + 2.0 \cdot e_{\text{fn}}^{(t-1)}$。其中三项依次是「当前帧用户音频（权 `1.0`）+ 上一拍口语文本（权 `1.0`）+ 上一拍工具通道 token（权 `2.0`）」。**之所以特意把工具通道放大 2 倍**，是因为 99% 的帧里工具通道都在吐 `PAD`，只有极稀有的几十帧才会冒出 `<SOTC>` / JSON 或外部灌回来的 `<TOOL_RESPONSE>`；调高权重相当于把工具信号“音量放大一倍”，防止被连续语音和口语流稀释。
 3. **一张嘴 + 一只隐形的手（共享主干上的双输出头）**：
    - 大脑每算完一步，得到一份隐藏状态，同时分给两个出口（源码 [`heads.cpp#L54`](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/s2s/llm/heads.cpp#L50-L70)）：
      - **嘴（`agent-text Head`）**：只吐说给人听的口语文字，外加三个基本动作——“开始说（`BOS`）”、“停嘴（`EOS`）”、“本帧不吐词（`PAD`）”；
