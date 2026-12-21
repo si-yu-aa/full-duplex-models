@@ -1,6 +1,6 @@
 # 06. 异步思考、等待期口播与流式检索前沿（8 篇核心机制联拆）
 
-[← 上一篇：05 Qwen-Omni & DuplexOmni](05_qwen_omni_and_duplexomni.md) · [← 深度拆解总览](README.md)
+[← 上一篇：05 Qwen-Omni & DuplexOmni](05_qwen_omni_and_duplexomni.md) · [← 专题总览](../README.md)
 
 > **一句话定位**：当“慢计算（检索、多步工具、长 CoT）”撞上“不能冷场的实时语音”，2025–2026 年的开放研究摸索出了 **4 条正交的延迟隐藏轴**——① **先开口稳住用户 + 后台异步查**（LUCY / MoshiRAG / Context Spanning）、② **边听边持续刷新候选**（KAME）、③ **趁用户还在说话时偷偷想**（Shih 等 / SHANKS / UPenn）、④ **趁嘴里正在播上一段时偷偷想下一段**（InterRS）。
 

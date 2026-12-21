@@ -1,6 +1,6 @@
 # 04. NVIDIA 全双工工具调用双路线：VoiceChat-11B & Frontend-Backend
 
-[← 上一篇：03 Thinking Machines](03_thinking_machines.md) · [← 深度拆解总览](README.md) · [下一篇：05 Qwen-Omni & DuplexOmni →](05_qwen_omni_and_duplexomni.md)
+[← 上一篇：03 Thinking Machines](03_thinking_machines.md) · [← 专题总览](../README.md) · [下一篇：05 Qwen-Omni & DuplexOmni →](05_qwen_omni_and_duplexomni.md)
 
 > **30 秒用一句话听懂这一篇在讲什么**  
 > 平时语音聊天时，AI 每 80 ms 吐一个词、立刻念出声，反应飞快。但只要你突然说一句——**“帮我查一下明天北京飞上海最便宜的直飞航班”**——语音模型立刻会撞上两堵墙：  
@@ -30,9 +30,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/04_nvidia_dual_routes_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/04_nvidia_dual_routes_architecture.light.png">
-    <img alt="NVIDIA VoiceChat-11B vs Frontend-Backend Dual-Route Architectures" src="../../assets/deep_dives/04_nvidia_dual_routes_architecture.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/04_nvidia_dual_routes_architecture.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/04_nvidia_dual_routes_architecture.light.png">
+    <img alt="NVIDIA VoiceChat-11B vs Frontend-Backend Dual-Route Architectures" src="../assets/04_nvidia_dual_routes_architecture.light.png" width="100%">
   </picture>
 </p>
 
@@ -103,9 +103,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/04_nvidia_tool_runtime_and_bargein.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/04_nvidia_tool_runtime_and_bargein.light.png">
-    <img alt="NVIDIA Tool Execution Runtime State Machine and Barge-in Bottlenecks" src="../../assets/deep_dives/04_nvidia_tool_runtime_and_bargein.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/04_nvidia_tool_runtime_and_bargein.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/04_nvidia_tool_runtime_and_bargein.light.png">
+    <img alt="NVIDIA Tool Execution Runtime State Machine and Barge-in Bottlenecks" src="../assets/04_nvidia_tool_runtime_and_bargein.light.png" width="100%">
   </picture>
 </p>
 
@@ -129,9 +129,9 @@ NVIDIA 在论文 §7 里很坦诚地写着：**工具执行期间不支持打断
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/04_nvidia_route_b_detail.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/04_nvidia_route_b_detail.light.png">
-    <img alt="NVIDIA Route B Frontend-Backend Detailed Architecture, Frame Timeline, and 7 Core Tags" src="../../assets/deep_dives/04_nvidia_route_b_detail.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/04_nvidia_route_b_detail.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/04_nvidia_route_b_detail.light.png">
+    <img alt="NVIDIA Route B Frontend-Backend Detailed Architecture, Frame Timeline, and 7 Core Tags" src="../assets/04_nvidia_route_b_detail.light.png" width="100%">
   </picture>
 </p>
 
@@ -224,9 +224,9 @@ NVIDIA 在论文 §7 里很坦诚地写着：**工具执行期间不支持打断
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/04_nvidia_training_and_benchmarks.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/04_nvidia_training_and_benchmarks.light.png">
-    <img alt="NVIDIA Dual Routes Training Recipes and Benchmark Comparison" src="../../assets/deep_dives/04_nvidia_training_and_benchmarks.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/04_nvidia_training_and_benchmarks.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/04_nvidia_training_and_benchmarks.light.png">
+    <img alt="NVIDIA Dual Routes Training Recipes and Benchmark Comparison" src="../assets/04_nvidia_training_and_benchmarks.light.png" width="100%">
   </picture>
 </p>
 

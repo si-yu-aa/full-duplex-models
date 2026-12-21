@@ -1,6 +1,6 @@
 # 02. OpenBMB MiniCPM-o 家族（2.6 → 4.5）& LWS：1 秒周期时间片 TDM 派
 
-[← 上一篇：01 Moshi & PersonaPlex](01_moshi_and_personaplex.md) · [← 深度拆解总览](README.md) · [下一篇：03 Thinking Machines →](03_thinking_machines.md)
+[← 上一篇：01 Moshi & PersonaPlex](01_moshi_and_personaplex.md) · [← 专题总览](../README.md) · [下一篇：03 Thinking Machines →](03_thinking_machines.md)
 
 > **30 秒看懂这一派在干什么**  
 > 上一篇的 Moshi 把一切压成 **80 ms 等拍平行流**，语音快到 200 ms，但只要**加上摄像头看视频**或**想写大段代码/长思考**，80 ms 节拍就会立刻崩溃。  
@@ -29,9 +29,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/02_minicpmo_omniflow_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/02_minicpmo_omniflow_architecture.light.png">
-    <img alt="MiniCPM-o 4.5 Omni-Flow Architecture, 1s TDM Timeline and Table 1 Ablation" src="../../assets/deep_dives/02_minicpmo_omniflow_architecture.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/02_minicpmo_omniflow_architecture.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/02_minicpmo_omniflow_architecture.light.png">
+    <img alt="MiniCPM-o 4.5 Omni-Flow Architecture, 1s TDM Timeline and Table 1 Ablation" src="../assets/02_minicpmo_omniflow_architecture.light.png" width="100%">
   </picture>
 </p>
 
@@ -67,9 +67,9 @@ $$
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/02_minicpmo_realtime_timeline.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/02_minicpmo_realtime_timeline.light.png">
-    <img alt="MiniCPM-o 4.5 Physical Timeline Layered Architecture (0.0s to 5.0s)" src="../../assets/deep_dives/02_minicpmo_realtime_timeline.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/02_minicpmo_realtime_timeline.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/02_minicpmo_realtime_timeline.light.png">
+    <img alt="MiniCPM-o 4.5 Physical Timeline Layered Architecture (0.0s to 5.0s)" src="../assets/02_minicpmo_realtime_timeline.light.png" width="100%">
   </picture>
 </p>
 
@@ -137,9 +137,9 @@ OpenBMB 团队在 [论文 Table 1](https://arxiv.org/html/2604.27393v1#S3.SS3) �
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/02_lws_triplex_and_tail_runtime.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/02_lws_triplex_and_tail_runtime.light.png">
-    <img alt="TAIL Pacing, MiniCPM-o 4.5 Runtime Truths, and LWS Triplex 3-Thread Pipeline" src="../../assets/deep_dives/02_lws_triplex_and_tail_runtime.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/02_lws_triplex_and_tail_runtime.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/02_lws_triplex_and_tail_runtime.light.png">
+    <img alt="TAIL Pacing, MiniCPM-o 4.5 Runtime Truths, and LWS Triplex 3-Thread Pipeline" src="../assets/02_lws_triplex_and_tail_runtime.light.png" width="100%">
   </picture>
 </p>
 
@@ -299,9 +299,9 @@ Speaking Unit（模型开口答，边说边写）：
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/02_minicpmo_lws_training.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/02_minicpmo_lws_training.light.png">
-    <img alt="MiniCPM-o 4.5 4-Stage Training Pipeline and LWS 2-Stage Causal Annotation and SFT" src="../../assets/deep_dives/02_minicpmo_lws_training.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/02_minicpmo_lws_training.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/02_minicpmo_lws_training.light.png">
+    <img alt="MiniCPM-o 4.5 4-Stage Training Pipeline and LWS 2-Stage Causal Annotation and SFT" src="../assets/02_minicpmo_lws_training.light.png" width="100%">
   </picture>
 </p>
 

@@ -1,6 +1,6 @@
 # 03. Thinking Machines Lab（`TML-Interaction-Small`）：200 ms 微轮次 + 双模型派
 
-[← 上一篇：02 MiniCPM-o & LWS](02_minicpm_o_and_lws.md) · [← 深度拆解总览](README.md) · [下一篇：04 NVIDIA 双路线 →](04_nvidia_duplex_tools.md)
+[← 上一篇：02 MiniCPM-o & LWS](02_minicpm_o_and_lws.md) · [← 专题总览](../README.md) · [下一篇：04 NVIDIA 双路线 →](04_nvidia_duplex_tools.md)
 
 > **30 秒看懂这一派在干什么**  
 > 前两篇暴露了一个经典的“全双工不可能三角”：**Moshi（80 ms 平行流）** 嘴极快（~200 ms），但塞不进摄像头视频也做不了长思考；**MiniCPM-o 4.5（1 秒 TDM）** 能看视频也能端侧跑，但把单模型硬缩到 200 ms 智商就崩了。  
@@ -43,9 +43,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/03_tml_architecture_and_microturns.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/03_tml_architecture_and_microturns.light.png">
-    <img alt="Thinking Machines TML-Interaction-Small Encoder-Free Architecture and 200ms Micro-Turns" src="../../assets/deep_dives/03_tml_architecture_and_microturns.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/03_tml_architecture_and_microturns.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/03_tml_architecture_and_microturns.light.png">
+    <img alt="Thinking Machines TML-Interaction-Small Encoder-Free Architecture and 200ms Micro-Turns" src="../assets/03_tml_architecture_and_microturns.light.png" width="100%">
   </picture>
 </p>
 
@@ -109,9 +109,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/03_tml_dual_model_and_sglang.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/03_tml_dual_model_and_sglang.light.png">
-    <img alt="Thinking Machines Dual-Model Async Collaboration and SGLang Streaming Sessions" src="../../assets/deep_dives/03_tml_dual_model_and_sglang.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/03_tml_dual_model_and_sglang.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/03_tml_dual_model_and_sglang.light.png">
+    <img alt="Thinking Machines Dual-Model Async Collaboration and SGLang Streaming Sessions" src="../assets/03_tml_dual_model_and_sglang.light.png" width="100%">
   </picture>
 </p>
 
@@ -159,9 +159,9 @@ TML 把内部解法直接开源贡献给了 SGLang（[`sgl-project/sglang#19171`
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/03_tml_benchmarks_and_boundaries.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/03_tml_benchmarks_and_boundaries.light.png">
-    <img alt="TML-Interaction-Small Benchmarks and Disclosure Boundary Audit" src="../../assets/deep_dives/03_tml_benchmarks_and_boundaries.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/03_tml_benchmarks_and_boundaries.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/03_tml_benchmarks_and_boundaries.light.png">
+    <img alt="TML-Interaction-Small Benchmarks and Disclosure Boundary Audit" src="../assets/03_tml_benchmarks_and_boundaries.light.png" width="100%">
   </picture>
 </p>
 

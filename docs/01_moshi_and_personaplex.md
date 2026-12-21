@@ -1,6 +1,6 @@
 # 01. Kyutai Moshi & NVIDIA PersonaPlex：80 ms 平行多流全双工派
 
-[← 深度拆解总览](README.md) · [下一篇：02 MiniCPM-o & LWS →](02_minicpm_o_and_lws.md)
+[← 上一篇：00 全景综述](00_landscape_2026.md) · [← 专题总览](../README.md) · [下一篇：02 MiniCPM-o & LWS →](02_minicpm_o_and_lws.md)
 
 > **30 秒看懂这一派在干什么**  
 > 传统语音助手像**对讲机**：你说话 → 裁判（VAD）听见静音猜你说完了 → 转文字 → 大模型想完 → 念出来。只要你停顿半秒想词、顺口“嗯”一声、或者中途插话，对讲机立刻卡壳。  
@@ -29,9 +29,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/01_moshi_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/01_moshi_architecture.light.png">
-    <img alt="Moshi and PersonaPlex Two-Axis Architecture and 17-Stream 1-Frame Delay Grid" src="../../assets/deep_dives/01_moshi_architecture.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/01_moshi_architecture.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/01_moshi_architecture.light.png">
+    <img alt="Moshi and PersonaPlex Two-Axis Architecture and 17-Stream 1-Frame Delay Grid" src="../assets/01_moshi_architecture.light.png" width="100%">
   </picture>
 </p>
 
@@ -135,9 +135,9 @@ $$
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/01_moshi_mimi_personaplex.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/01_moshi_mimi_personaplex.light.png">
-    <img alt="Mimi Streaming Split-RVQ Codec and PersonaPlex Hybrid System Prompt Timeline" src="../../assets/deep_dives/01_moshi_mimi_personaplex.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/01_moshi_mimi_personaplex.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/01_moshi_mimi_personaplex.light.png">
+    <img alt="Mimi Streaming Split-RVQ Codec and PersonaPlex Hybrid System Prompt Timeline" src="../assets/01_moshi_mimi_personaplex.light.png" width="100%">
   </picture>
 </p>
 
@@ -221,9 +221,9 @@ PersonaPlex 的解法非常巧妙——**既然模型只认 17 路平行流，�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/01_moshi_training_pipeline.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/01_moshi_training_pipeline.light.png">
-    <img alt="Moshi and PersonaPlex 5-Stage Training Pipeline, Dual-Track Data, and Parallel Loss" src="../../assets/deep_dives/01_moshi_training_pipeline.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/01_moshi_training_pipeline.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/01_moshi_training_pipeline.light.png">
+    <img alt="Moshi and PersonaPlex 5-Stage Training Pipeline, Dual-Track Data, and Parallel Loss" src="../assets/01_moshi_training_pipeline.light.png" width="100%">
   </picture>
 </p>
 

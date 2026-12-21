@@ -1,159 +1,79 @@
-**English** | [简体中文](README_CN.md)
+# Full-Duplex Models · 全双工与实时多模态大模型专题（2024–2026）
 
-# nano-live
-
-> **Build a tiny end-to-end Live Model from scratch in ~1,150 lines of pure PyTorch — trainable on a single consumer GPU, with streaming audio input/output, fast spoken acknowledgments, silent background thinking, non-blocking async tools, and mid-turn barge-in.**
-
----
-
-## 1. What Is a Live Model?
-
-Basic voice assistants are often built as a **cascaded pipeline**—handing work off stage by stage:
-
-```text
-User speaks ──► [VAD endpointing] ──► [ASR speech-to-text] ──► [LLM generates full text] ──► [TTS text-to-speech] ──► Speaker
-```
-
-That design hits four structural walls:
-1. **Stacked latency**: Without tight cross-stage streaming, waiting across separate stages compounds Time to First Audio (TTFA).
-2. **Lost acoustic nuance**: Transcribing speech into plain text erases tone, pace, hesitation, and timing before the LLM ever sees it.
-3. **"Dead air" during thinking & tools**: When a request needs a flight lookup, calendar check, or multi-step reasoning, a cascaded bot either guesses blindly or goes awkwardly silent.
-4. **Brittle barge-in (interruption)**: When a user changes their mind mid-sentence or mid-tool, cleanly cancelling in-flight tasks and folding the new audio into the same conversation context is hard to engineer.
-
-**Modern Live models (Gemini 4 Live, OpenAI GPT-Live, Moshi, Mini-Omni) put listening, thinking, tool execution, and speaking on one continuous causal timeline**:
-* **Native audio in, native audio out**: Streaming audio flows directly into the model, and discrete audio streams out alongside text.
-* **Fast/slow coordination to reduce dead air**: Simple prompts get a direct spoken reply; complex prompts emit a fast acknowledgment (*"I'll check."*), spawn a **non-blocking** background tool, and queue no new PCM during `<think>` until the tool result arrives.
-* **Explicit barge-in recovery**: During an active turn, `session.interrupt(pcm)` triggers cooperative cancellation of pending tools, clears the unplayed PCM queue, and prefills the interruption tags plus new audio through the backbone to append per-layer K/V.
-
----
-
-## 2. Architecture Diagram
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/nanolive_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/nanolive_architecture.light.png">
-    <img alt="NanoLiveModel Neural Network Architecture" src="assets/nanolive_architecture.light.png" width="100%">
-  </picture>
+<p align="left">
+  <b>中文</b> · <a href="README_EN.md">English</a> · 核验更新至 <b>2026-12-21</b>
 </p>
 
-The core network flows **bottom-to-top**, paired with the async runtime loop on the right:
-1. Incoming (and barge-in) speech is sliced into **80 ms chunks**, converted to causal log-Mel frames, and projected by `AudioAdapter` into continuous embeddings interleaved with token embeddings entering the backbone.
-2. Each step outputs hidden state `h_t` and next text/control token `y_t`: `y_t` loops back through `Token Embedding` to advance autoregressive decoding, while `[h_t; emb(y_t)]` conditions `DepthAudioHead` to emit 4 Toy audio codes decoded into 16 kHz PCM.
-3. On `</async_call>`, `LiveSession` spawns an `asyncio.Task` running mock tools overlapping `<think>`; tool results prefill through the backbone at segment boundaries, and barge-in cooperatively cancels stale tasks, clears unplayed PCM, and prefills new audio via `AudioFrontend → AudioAdapter`.
+> **本仓库定位**  
+> 本仓库不再是一个教学复现代码库，而是一套持续演进的 **全双工与实时多模态交互模型（Full-Duplex / Live Models）深度拆解专题**。  
+> 每一篇均直接核对 arXiv 原论文、官方技术报告、API 契约与固定 commit 的开源推理源码，配备 **Dark / Light 双主题高精度架构图**，并严格划清 **`[已证实]`** 与 **`[未公开]`** 的事实边界。
 
 ---
 
-## 3. How We Built It
+## 专题目录（共 7 篇）
 
-To make an end-to-end Live prototype transparent and trainable on a single consumer GPU (such as an RTX 4090), `nano-live` is structured in four layers:
+| 篇目 | 标题 | 核心对象 / 流派 | 交互时钟与核心机制 |
+| :---: | :--- | :--- | :--- |
+| **00** | **[2026 实时多模态与全双工大模型全景综述](docs/00_landscape_2026.md)** | 全景导论（截至 **2026-12-21**） | 四代架构演进、**GPT-Live-1.2**、**Gemini 4 Live**、Qwen/SeedRealtime/StepAudio、商业计费与选型矩阵 |
+| **01** | **[Kyutai Moshi & NVIDIA PersonaPlex](docs/01_moshi_and_personaplex.md)** | 细粒度平行多流派 | **80 ms（12.5 Hz）** 17 路平行流、Temporal+Depth、Mimi 1+7 Split RVQ、`PAD/EPAD` 话权、Hybrid System Prompt |
+| **02** | **[OpenBMB MiniCPM-o（2.6 → 4.5）& LWS](docs/02_minicpm_o_and_lws.md)** | 周期时间片 TDM 派 | **1,000 ms（1 Hz）** `<unit>` 显式切片、Omni-Flow、TAIL 音文配速、主动提醒、LWS 听-写-说三通道、端侧 INT4 11 GB |
+| **03** | **[Thinking Machines（`TML-Interaction-Small`）](docs/03_thinking_machines.md)** | 高帧率微轮次 + 双模型派 | **200 ms（5 Hz）** Micro-Turns、Encoder-Free 早融合（dMel + `40×40` hMLP）、Flow Head、Interaction+Background、SGLang Streaming Sessions、商业 API 对照（含 **GPT-Live-1.2**） |
+| **04** | **[NVIDIA VoiceChat-11B & Frontend-Backend](docs/04_nvidia_duplex_tools.md)** | 工业级全双工工具调用派 | **80 ms** 独立 `Function Head` + `fast-decode/inject`（`NeMo-Speech.cpp`）vs 前台 Duplex STT + LangGraph 后端对比 |
+| **05** | **[Qwen 全模态实时家族（2.5 → 3.8 / Audio-3.1 / Agent）& DuplexOmni](docs/05_qwen_omni_and_duplexomni.md)** | Thinker–Talker & S1/S2 快慢脑派 | Qwen3-Omni 首帧因果 `Code2Wav`（234 ms）→ 3.5/3.8 **ARIA** + GDN + 48 kHz；**Audio-3.1-Live** 双路话权 + 开源 **Audio-Agent** 混合路由；**DuplexOmni** 480 ms S1/S2 源码审计 |
+| **06** | **[异步思考、等待期口播与流式检索前沿（8 篇联拆）](docs/06_async_thinking_and_rag.md)** | 延迟隐藏四大正交机制 | LUCY、KAME、MoshiRAG、Context Spanning、Shih（ICLR 26）、SHANKS（ACL 26）、UPenn DAPO、InterRS |
 
-1. **Asymmetric "Continuous-In, Discrete-Out" Audio Interface**  
-   * **Hearing (input)** skips ASR and avoids discrete input codebook quantization by feeding continuous `log-Mel + AudioAdapter` vectors directly into the Transformer.
-   * **Speaking (output)** predicts 4 discrete audio codes per frame via standard classification. Stage 1 uses a zero-download deterministic `ToyRVQCodec` (mapping reply text bytes directly to 4 synthetic acoustic channels and playable `.wav` output) behind a `BaseAudioCodec` interface.  
-   → Details in **[Lesson 1: How Audio Enters & Leaves the Model](docs/01_audio_and_codec.md)**
-
-2. **Temporal Backbone + Depth Audio Head with 4-Stream Delay Pattern**  
-   * A compact `275`-token vocabulary (`256` UTF-8 bytes + `19` Live control tokens) supports English, Chinese, and JSON with zero external tokenizer dependencies.
-   * Following Moshi and Mini-Omni, the 4 audio codebooks shift by `0, 1, 2, 3` steps (**Delay Pattern**), flushed cleanly by three `<audio_tail>` steps before closing each spoken span.
-   * A 12-layer temporal Transformer (RoPE, GQA, SwiGLU, incremental `KVCache`) advances across time, while a 2-layer causal `DepthAudioHead` autoregressively generates the 4 codebooks within each step.  
-   → Details in **[Lesson 2: Delay Pattern, Two-Axis Model & Incremental KVCache](docs/02_model_and_timing.md)**
-
-3. **Model Training + Runtime Protocol for Async Thinking, Tools & Barge-In**  
-   * Training supervises active audio codes inside `<ack>` / `<speak>` and `AUDIO_SILENCE` inside `<async_call>`, `<think>`, and protocol tags.
-   * Four zero-ambiguity bilingual scenarios (direct, async tool, chained tools, and random byte-prefix mid-`<think>` barge-in) use a compositional `(entity, slot)` holdout (**39 val / 153 train** pairs).
-   * `LiveSession` combines checkpoint logits with explicit protocol constraints over `asyncio` (`IDLE` / `IN_PROGRESS`), overlapping mock tool tasks and cooperatively cancelling stale work on barge-in.  
-   → Details in **[Lesson 3: Async Thinking, Tools, Barge-In & Training](docs/03_async_live_and_training.md)**
-
-4. **Engineering Roadmap to Real Human Speech on a Single RTX 4090**  
-   * Reusing the two-axis & async session principles while detailing the required adapter, clock-alignment, and tokenizer changes for **streaming Whisper + Mimi/SNAC + Qwen3-0.6B (LoRA)**.  
-   → Details in **[Lesson 4: Stage 2 Real-Speech Fine-Tuning Guide](docs/04_stage2_real_speech.md)**
+> **补充流派注记**：2024–2025 年还有以 **Freeze-Omni**（[arXiv:2411.00774](https://arxiv.org/abs/2411.00774)，冻结文本 LLM + chunk 末帧 3 分类话权头）、**VITA 1.0 / 1.5**（[2408.05211](https://arxiv.org/abs/2408.05211) / [2501.01957](https://arxiv.org/abs/2501.01957)，`<1>/<2>/<3>` 状态符 + 双实例抢占）、**FlexDuo**（[2502.13472](https://arxiv.org/abs/2502.13472)，120 ms 外置 7 动作三态控制器）与 **Step-Audio 1 / 2 / R1**（[2502.11946](https://arxiv.org/abs/2502.11946) / [2507.16632](https://arxiv.org/abs/2507.16632) / [2511.15848](https://arxiv.org/abs/2511.15848)）为代表的**外置话权检测 / 多实例抢占路线**；本专题聚焦 2025–2026 年向**原生全双工与快慢双脑异步思考**演进的核心范式。
 
 ---
 
-## 4. Guides & Code Reading Roadmap
+## 一张表看清 2024–2026 六大技术路线
 
-### Progressive Guides (`docs/`, written in Chinese with standard English terms)
-
-| Lesson | Guide | Core Question Answered | Source Files |
-| :--- | :--- | :--- | :--- |
-| Lesson 1 | [Audio Input, Codec & RVQ](docs/01_audio_and_codec.md) | Why continuous-in / discrete-out? What are Codec and RVQ? Why does chunked streaming match batch mode? | `codec.py`, `AudioAdapter` |
-| Lesson 2 | [Delay Pattern, Two-Axis Model & KVCache](docs/02_model_and_timing.md) | How do 4 delayed codebooks flush? How do Temporal & Depth Transformers cooperate? How does incremental KVCache masking work? | `protocol.py`, `model.py` |
-| Lesson 3 | [Async Thinking, Tools, Barge-In & Training](docs/03_async_live_and_training.md) | How does the model learn to stay quiet while thinking and abort on interruption? How do holdout splits, losses, and `LiveSession` work? | `dataset.py`, `train.py`, `stream_infer.py` |
-| Lesson 4 | [Stage 2 Real-Speech Roadmap](docs/04_stage2_real_speech.md) | How to upgrade to Whisper + Mimi/SNAC + Qwen3-0.6B on one RTX 4090? | `BaseAudioCodec` extension guide |
-
-### Landmark Live Models Deep-Dive Series ([`docs/deep_dives/`](docs/deep_dives/README.md), Chinese)
-
-Primary-source, code-level dissections of the 6 major 2024–2026 full-duplex and async-thinking paradigms (verified against arXiv papers, public repos, and exact commits through Dec 2026):
-
-| # | Deep Dive | Paradigm & Key Mechanisms |
-| :---: | :--- | :--- |
-| **Hub** | **[2024–2026 Architecture Matrix & 5 Takeaways](docs/deep_dives/README.md)** | 80 ms / 200 ms / 480 ms / 1,000 ms clock geometry & fast-slow dual-brain consensus |
-| **01** | **[Kyutai Moshi & NVIDIA PersonaPlex](docs/deep_dives/01_moshi_and_personaplex.md)** | 80 ms 17-stream parallel grid, Mimi 12.5 Hz, `LMGen` code, Hybrid System Prompt |
-| **02** | **[OpenBMB MiniCPM-o (2.6 → 4.5) & LWS](docs/deep_dives/02_minicpm_o_and_lws.md)** | 1 s periodic TDM `<unit>`, TAIL pacing, `duplex_prefill/generate`, Listen-Write-Speak |
-| **03** | **[Thinking Machines (`TML-Interaction-Small`)](docs/deep_dives/03_thinking_machines.md)** | 200 ms micro-turns, encoder-free early fusion (dMel + hMLP), Flow Head, SGLang `#19171` |
-| **04** | **[NVIDIA VoiceChat-11B & Frontend-Backend](docs/deep_dives/04_nvidia_duplex_tools.md)** | Dedicated `Function Head` + `fast-decode/inject` (`NeMo-Speech.cpp`) vs LangGraph backend |
-| **05** | **[Qwen2.5/3-Omni & DuplexOmni](docs/deep_dives/05_qwen_omni_and_duplexomni.md)** | Causal first-frame `Code2Wav` (234 ms), 480 ms S1 + async S2, decoupled `[STOP]`/`[WAIT]` |
-| **06** | **[Async Thinking, Waiting Speech & Streaming RAG](docs/deep_dives/06_async_thinking_and_rag.md)** | 8-paper synthesis: LUCY, KAME, MoshiRAG, Context Spanning, Shih, SHANKS, UPenn, InterRS |
-
-### Source Code Reading Order (~1,150 LOC Total)
-
-| Order | File | Lines | Responsibility | Parallels |
-| ---: | :--- | ---: | :--- | :--- |
-| 1 | [nanolive/protocol.py](nanolive/protocol.py) | 78 | 275 byte+control vocab, 4-stream RVQ delay & undo | [Mini-Omni][mini-omni], [Moshi][moshi] |
-| 2 | [nanolive/codec.py](nanolive/codec.py) | 112 | Stateful causal log-Mel, `BaseAudioCodec`, `ToyRVQCodec` | [Moshi][moshi] |
-| 3 | [nanolive/model.py](nanolive/model.py) | 236 | `AudioAdapter`, RoPE/GQA/SwiGLU, `KVCache`, `DepthAudioHead` | [RQ-Transformer][rq], [Moshi][moshi] |
-| 4 | [nanolive/dataset.py](nanolive/dataset.py) | 233 | 4 zero-ambiguity scenarios, holdout split, random barge-in cuts, masking | [LUCY][lucy], [DuplexOmni][duplexomni], [Gemini Live][gemini] |
-| 5 | [nanolive/train.py](nanolive/train.py) | 137 | Multi-task loss (text + audio + silence), CUDA BF16, 3 Live metrics | [Mini-Omni][mini-omni] |
-| 6 | [nanolive/stream_infer.py](nanolive/stream_infer.py) | 360 | `LiveSession` state machine, `asyncio` tools, PCM queue & barge-in | [Context Spanning][cspan], [DuplexOmni][duplexomni], [GPT-Live][gpt-live] |
+| 系统 / 流派 | 交互时钟 | 音视频早融合 / 编码 | 音频输出路线 | 全双工打断方式 | 异步思考与外部工具 | 开源程度 |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| **Moshi / PersonaPlex** | **80 ms**（平行流） | Mimi 12.5 Hz 离散码（纯音频） | 1+7 Split RVQ + Depth Transformer | 模型原生软停播（无显式清队列事件） | 原版无；需靠 MoshiRAG / KAME / Context Spanning 扩展 | 权重 + 推理全开源 |
+| **MiniCPM-o 4.5 / LWS** | **1,000 ms**（TDM） | SigLIP2 + Whisper-medium 连续嵌入 | 单码本 25 Hz + CosyVoice2 流式 Flow | 1 s 片间感知 + Force Listen 显式停播（无代次防竞态） | LWS 支持边听/边说边写；全双工原生工具协议未公开 | 权重 + Demo + LWS 数据开源 |
+| **Thinking Machines (`TML-Interaction-Small`)** | **200 ms**（Micro-Turn） | Encoder-Free（dMel + `40×40` hMLP） | 连续 Flow Matching Head | 200 ms 原生内生感知（停播协议未公开） | **独立 Background Model 异步流式协同** | **闭源预览**；贡献 SGLang Streaming Sessions |
+| **NVIDIA VoiceChat-11B** | **80 ms**（帧同步） | 600M FastConformer + 侧路 RNN-T | 31 级 RVQ（VoiceChat-TTS 12.5 Hz） | 常规对话原生全双工；**工具执行期不可 barge-in** | 独立 `Function Head` + `fast-decode`/`fast-inject` + 预配置 ack | 权重 + `NeMo-Speech.cpp` 开源 |
+| **NVIDIA Frontend-Backend** | **80 ms**（前台） | 600M Parakeet + Duplex STT | VoiceChat-TTS（显式停播符） | 常规对话全双工；工具期强制前台静音 | `<tc_bos>` 过渡 → **LangGraph 后端** → `<pf_bos>` 预填复述 | 仅论文公开 |
+| **Qwen3.5/3.8-Omni & Audio-3.1-Live / Agent** | 流式分块 + 双路话权策略 | AuT 6.25 Hz + Hybrid Attn MoE（GDN 256k→1M） | **ARIA** 单轨交错 + MTP + 48 kHz 因果 `Code2Wav` | 话权模型区分停播与答复（背景误答 13%）；**语音打断 ≠ 杀后台** | 开源 `Qwen-Audio-Agent` / `Live-Harness` 混合路由（短直调 + `spawn_thinking`） | 模型云端闭源；**编排运行时与 Harness 全开源** |
+| **DuplexOmni（基于 Qwen3-Omni）** | **480 ms**（S1 切片） | AuT 12.5 Hz + SigLIP2 | 16 级 RVQ + MTP + 因果 `Code2Wav` | **分路控制**：`[STOP]` 停播、`[WAIT]` 停 S2（源码缺 epoch） | **独立可插拔 S2** 流式推送短句入 `from_s2` | S1 权重 + 服务代码 + 28.7 GB 数据分片开源 |
 
 ---
 
-## 5. Quickstart
+## 写给架构师的 4 条跨论文硬结论
 
-Requires Python ≥ 3.10 with matching `torch` and `torchaudio` (verified on PyTorch 2.9 + CUDA 12.8).
+把专题里 6 条主线、近 20 篇论文与多套开源推理源码放在一起横向审计，有 4 条经得起检验的工程结论：
 
-```bash
-# 1. Editable install (also registers `nanolive-train` and `nanolive-demo`)
-python -m pip install -e .
+1. **时钟周期决定能力上限，没有免费午餐**
+   - `80 ms` 平行流（Moshi / VoiceChat）拥有最低的声学延迟与最自然的重叠附和，但很难塞进高带宽视频与长篇思考/代码；
+   - `1,000 ms` 周期时间片 TDM（MiniCPM-o 4.5 / LWS）最容易保留通用 VLM/LLM 智商与边说边写能力，但采集落片天然带来平均 500 ms 的反应地板；
+   - **`200 ms–480 ms` 微轮次（TML / DuplexOmni）** 正成为 2026 年兼顾多模态理解与实时交互体感的主流折中点，但前提是必须改造推理引擎的 KV 驻留机制（如 SGLang Streaming Sessions）。
+2. **2026 年底的工业终局共识是“快慢双脑”（Front-Desk + Back-Office）**
+   - 无论闭源旗舰（**OpenAI GPT-Live-1.2** 明文禁止前端直接调工具、仅允许对话/挂断/异步委派；**TML** 启用后台后 BigBench Audio 从 `75.7 → 96.5`）、开源系统（**DuplexOmni** 移除 S2 后 BigBench Audio 从 `77.2` 暴跌至 `22.2`），还是 NVIDIA 内部对照（Frontend-Backend 235B 后端较单模型 VoiceChat-11B 在 FD-bench v3 Pass@1 上从 `33.0% → 48.0%`），全部指向同一件事：**前台只管死守毫秒级感知、话权与口语组织，复杂工具与深推理交给异步后台。**
+3. **后台结果回注通道：精确数据务必用原始文本 Chunked Prefill，不要硬压成向量**
+   - 对比 MoshiRAG（ARC 压缩向量加法）与 Context Spanning（原始文本 `<sos>…<eos>` 在线 Chunked Prefill），在 GSM8K 多步算术上口播正确率差距高达 **24.2 个百分点**（`67.4%` vs `43.2%`）；代价是必须严控单次 prefill 长度（`> 400–600 token` 就会撑爆 80 ms 帧预算）。
+4. **“停播音频”与“取消后台任务”必须独立控制，且双方都必须带单调代次（Epoch）**
+   - 逐行审计开源代码暴露出惊人一致的工程暗坑：MiniCPM-o 4.5 前端 Force Listen 缺代次会播迟到旧包；DuplexOmni 同片 `[STOP]` + `tts` 复开闸门且 `[WAIT]` 不清残留短句队列；NVIDIA `NeMo-Speech.cpp` 工具 FIFO 不核对 `call_id` 且无 `response.cancel`。**在实时系统里，任何跨协程/跨网络的音频帧与工具结果，没有 `playback_epoch` / `task_epoch` 校验就一定会出现串音与过期污染。**
 
-# 2. CPU-friendly walkthrough: inspect 4-stream delay matrix, run async barge-in example, run all 16 tests
-python examples/inspect_delay_pattern.py
-python examples/custom_tool_session.py
-python -m unittest discover -s tests -v
+---
 
-# 3. Train from scratch (`tiny` 3.9M smoke / `small` 21.0M recommended / `medium` 85.3M)
-python -m nanolive.train --preset tiny --steps 30 --batch-size 4 --num-train 80 --num-val 20 --device cuda --save-dir checkpoints/smoke
-python -m nanolive.train --preset small --steps 1000 --batch-size 8 --device cuda --save-dir checkpoints/small
+## 目录结构
 
-# 4. Run streaming demos (guided uses fixture text + checkpoint audio; `--free` uses checkpoint logits under protocol masks; saves WAVs to outputs/)
-python -m nanolive.stream_infer --demo --device cuda --checkpoint checkpoints/small/best.pt --output-dir outputs/guided
-python -m nanolive.stream_infer --demo --free --device cuda --checkpoint checkpoints/small/best.pt --output-dir outputs/free
+```text
+full-duplex-models/
+├── README.md                              # 中文专题总览（当前页）
+├── README_EN.md                           # English overview & navigation
+├── docs/
+│   ├── 00_landscape_2026.md               # 2026 实时多模态与全双工大模型全景综述
+│   ├── 01_moshi_and_personaplex.md        # 01. Kyutai Moshi & NVIDIA PersonaPlex
+│   ├── 02_minicpm_o_and_lws.md            # 02. OpenBMB MiniCPM-o & LWS
+│   ├── 03_thinking_machines.md            # 03. Thinking Machines & 商业 API 对照（含 GPT-Live-1.2）
+│   ├── 04_nvidia_duplex_tools.md          # 04. NVIDIA 全双工工具调用双路线
+│   ├── 05_qwen_omni_and_duplexomni.md     # 05. Qwen 全模态实时家族 & DuplexOmni
+│   └── 06_async_thinking_and_rag.md       # 06. 异步思考、等待期口播与流式检索前沿
+└── assets/                                # 21 组 Dark/Light 双主题 SVG + @2x PNG 架构图
 ```
 
----
+## 许可协议
 
-## 6. RTX 4090 Benchmarks
-
-| Preset | Params | Val Loss | Control Acc | Think Silence Acc | Speak Active Acc | Throughput (tok/s) | Peak VRAM |
-| :--- | ---: | :--- | :--- | :--- | :--- | :--- | :--- |
-| `tiny` (30-step smoke) | 3.9M | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run |
-| `small` (formal run) | 21.0M | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run |
-
-| Demo Scenario (`small` ckpt) | Guided TTFA | Free (`--free`) TTFA | Free Autonomous Completion | Exported WAV |
-| :--- | :--- | :--- | :--- | :--- |
-| Direct (fast reply) | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | `direct.wav` |
-| Async (tool + background think) | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | `async.wav` |
-| Interrupt (mid-thought barge-in) | Pending formal RTX 4090 run | Pending formal RTX 4090 run | Pending formal RTX 4090 run | `interrupt.wav` |
-
-Released under the [MIT License](LICENSE).
-
-[mini-omni]: https://openreview.net/pdf?id=5GwEMXzBOP
-[moshi]: https://arxiv.org/abs/2410.00037
-[rq]: https://arxiv.org/abs/2203.01941
-[gemini]: https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/
-[gemini-tools]: https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/live-api/asynchronous-function-calling
-[gpt-live]: https://developers.openai.com/api/docs/guides/live
-[lucy]: https://arxiv.org/abs/2501.16327
-[cspan]: https://arxiv.org/abs/2609.33443
-[duplexomni]: https://arxiv.org/abs/2606.09186
+本项目文档与图表采用 [MIT License](LICENSE)。

@@ -1,11 +1,2 @@
-__pycache__/
-*.py[cod]
-*.egg-info/
-build/
-dist/
-checkpoints/
-outputs/
-*.pt
-*.wav
-.codex_*.txt
-.pytest_cache/
+.DS_Store
+*.tmp

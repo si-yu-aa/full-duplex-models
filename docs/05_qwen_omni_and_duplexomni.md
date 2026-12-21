@@ -1,6 +1,6 @@
 # 05. Qwen 全模态实时家族（2.5 → 3.8 / Audio-3.1-Live / Audio-Agent）& 开源快慢脑 DuplexOmni
 
-[← 上一篇：04 NVIDIA 双路线](04_nvidia_duplex_tools.md) · [← 深度拆解总览](README.md) · [下一篇：06 异步思考与检索前沿 →](06_async_thinking_and_rag.md)
+[← 上一篇：04 NVIDIA 双路线](04_nvidia_duplex_tools.md) · [← 专题总览](../README.md) · [下一篇：06 异步思考与检索前沿 →](06_async_thinking_and_rag.md)
 
 > **30 秒用一句话听懂这一篇在讲什么**  
 > 想象你在开车，一边看着中控屏对 AI 说：**“顺手把空调调到 22 度，再帮我对比下购物车里这三款降噪耳机哪个性价比最高。”** AI 查耳机查到一半，你突然打断：**“先闭嘴！空调改 24 度，耳机接着帮我查！”**  
@@ -36,9 +36,9 @@ Qwen 生态产品线非常密集，看架构前**务必先分清哪些是「开�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen_omni_evolution_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen_omni_evolution_architecture.light.png">
-    <img alt="Qwen-Omni 4-Generation Architectural Evolution (2.5 to 3.8)" src="../../assets/deep_dives/05_qwen_omni_evolution_architecture.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen_omni_evolution_architecture.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen_omni_evolution_architecture.light.png">
+    <img alt="Qwen-Omni 4-Generation Architectural Evolution (2.5 to 3.8)" src="../assets/05_qwen_omni_evolution_architecture.light.png" width="100%">
   </picture>
 </p>
 
@@ -50,9 +50,9 @@ Qwen 生态产品线非常密集，看架构前**务必先分清哪些是「开�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen_perception_and_temporal.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen_perception_and_temporal.light.png">
-    <img alt="Qwen-Omni Perception Encoders (AuT & Spatial AuT) and Multimodal Temporal Alignment Evolution" src="../../assets/deep_dives/05_qwen_perception_and_temporal.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen_perception_and_temporal.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen_perception_and_temporal.light.png">
+    <img alt="Qwen-Omni Perception Encoders (AuT & Spatial AuT) and Multimodal Temporal Alignment Evolution" src="../assets/05_qwen_perception_and_temporal.light.png" width="100%">
   </picture>
 </p>
 
@@ -94,9 +94,9 @@ Qwen 生态产品线非常密集，看架构前**务必先分清哪些是「开�
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen_backbone_and_aria.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen_backbone_and_aria.light.png">
-    <img alt="Qwen3 Dual-Track Talker vs Qwen3.5/3.8 ARIA Single-Stream Interleave Token Flow" src="../../assets/deep_dives/05_qwen_backbone_and_aria.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen_backbone_and_aria.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen_backbone_and_aria.light.png">
+    <img alt="Qwen3 Dual-Track Talker vs Qwen3.5/3.8 ARIA Single-Stream Interleave Token Flow" src="../assets/05_qwen_backbone_and_aria.light.png" width="100%">
   </picture>
 </p>
 
@@ -141,9 +141,9 @@ $$\frac{N_{S,\text{prefix}}}{N_{T,\text{prefix}}} \;\le\; \frac{N_{S,\text{globa
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen_vocoder_and_latency.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen_vocoder_and_latency.light.png">
-    <img alt="Qwen-Omni Backbone Attention Layer Stack (GDN & QSA) and 3-Generation Vocoder Receptive Field Evolution" src="../../assets/deep_dives/05_qwen_vocoder_and_latency.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen_vocoder_and_latency.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen_vocoder_and_latency.light.png">
+    <img alt="Qwen-Omni Backbone Attention Layer Stack (GDN & QSA) and 3-Generation Vocoder Receptive Field Evolution" src="../assets/05_qwen_vocoder_and_latency.light.png" width="100%">
   </picture>
 </p>
 
@@ -177,9 +177,9 @@ $$S_t = \alpha_t S_{t-1} + \beta_t \big(v_t - \alpha_t S_{t-1} k_t\big) k_t^\top
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen38_full_architecture.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen38_full_architecture.light.png">
-    <img alt="Qwen3.8-Omni Full-Module End-to-End Architecture: Inputs, Outputs, Token Organization, and Three Autoregressive Feedback Loops" src="../../assets/deep_dives/05_qwen38_full_architecture.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen38_full_architecture.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen38_full_architecture.light.png">
+    <img alt="Qwen3.8-Omni Full-Module End-to-End Architecture: Inputs, Outputs, Token Organization, and Three Autoregressive Feedback Loops" src="../assets/05_qwen38_full_architecture.light.png" width="100%">
   </picture>
 </p>
 
@@ -216,9 +216,9 @@ $$S_t = \alpha_t S_{t-1} + \beta_t \big(v_t - \alpha_t S_{t-1} k_t\big) k_t^\top
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_qwen_audio_live_and_agent.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_qwen_audio_live_and_agent.light.png">
-    <img alt="Qwen-Audio-3.1-Realtime and Open-Source Qwen-Audio-Agent Architecture and Cockpit Benchmark" src="../../assets/deep_dives/05_qwen_audio_live_and_agent.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_qwen_audio_live_and_agent.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_qwen_audio_live_and_agent.light.png">
+    <img alt="Qwen-Audio-3.1-Realtime and Open-Source Qwen-Audio-Agent Architecture and Cockpit Benchmark" src="../assets/05_qwen_audio_live_and_agent.light.png" width="100%">
   </picture>
 </p>
 
@@ -260,9 +260,9 @@ $$S_t = \alpha_t S_{t-1} + \beta_t \big(v_t - \alpha_t S_{t-1} k_t\big) k_t^\top
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="../../assets/deep_dives/05_duplexomni_s1_s2_and_audit.dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="../../assets/deep_dives/05_duplexomni_s1_s2_and_audit.light.png">
-    <img alt="DuplexOmni 480ms S1/S2 Dual-Parallel Pipeline, Ghost Text, Source Audit, and Ablation Cliff" src="../../assets/deep_dives/05_duplexomni_s1_s2_and_audit.light.png" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/05_duplexomni_s1_s2_and_audit.dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/05_duplexomni_s1_s2_and_audit.light.png">
+    <img alt="DuplexOmni 480ms S1/S2 Dual-Parallel Pipeline, Ghost Text, Source Audit, and Ablation Cliff" src="../assets/05_duplexomni_s1_s2_and_audit.light.png" width="100%">
   </picture>
 </p>
 
