@@ -8,7 +8,7 @@
 
 ---
 
-## 专题目录（共 7 篇）
+## 专题目录（共 8 篇）
 
 | 篇目 | 标题 | 核心对象 / 流派 | 交互时钟与核心机制 |
 | :---: | :--- | :--- | :--- |
@@ -19,6 +19,7 @@
 | **04** | **[NVIDIA VoiceChat-11B & Frontend-Backend](docs/04_nvidia_duplex_tools.md)** | 工业级全双工工具调用派 | **80 ms** 独立 `Function Head` + `fast-decode/inject`（`NeMo-Speech.cpp`）vs 前台 Duplex STT + LangGraph 后端对比 |
 | **05** | **[Qwen 全模态实时家族（2.5 → 3.8 / Audio-3.1 / Agent）& DuplexOmni](docs/05_qwen_omni_and_duplexomni.md)** | Thinker–Talker & S1/S2 快慢脑派 | Qwen3-Omni 首帧因果 `Code2Wav`（234 ms）→ 3.5/3.8 **ARIA** + GDN + 48 kHz；**Audio-3.1-Live** 双路话权 + 开源 **Audio-Agent** 混合路由；**DuplexOmni** 480 ms S1/S2 源码审计 |
 | **06** | **[异步思考、等待期口播与流式检索前沿（8 篇联拆）](docs/06_async_thinking_and_rag.md)** | 延迟隐藏四大正交机制 | LUCY、KAME、MoshiRAG、Context Spanning、Shih（ICLR 26）、SHANKS（ACL 26）、UPenn DAPO、InterRS |
+| **07** | **[Duplex-Qwen3-4B 如何学会边听边说](docs/07_duplex_qwen3_4b.md)** | 文本层全双工 | **80 ms** 双通道、时机与内容分解、397 个案例、合成数据流水线与 211 帧真实样本 |
 
 > **补充流派注记**：2024–2025 年还有以 **Freeze-Omni**（[arXiv:2411.00774](https://arxiv.org/abs/2411.00774)）、**VITA 1.0 / 1.5**（[2408.05211](https://arxiv.org/abs/2408.05211) / [2501.01957](https://arxiv.org/abs/2501.01957)）、**FlexDuo**（[2502.13472](https://arxiv.org/abs/2502.13472)）与 **Step-Audio 1 / 2 / R1**（[2502.11946](https://arxiv.org/abs/2502.11946) / [2507.16632](https://arxiv.org/abs/2507.16632) / [2511.15848](https://arxiv.org/abs/2511.15848)）为代表的外置话权检测 / 多实例抢占路线；本专题聚焦 2025–2026 年原生全双工与异步思考架构。
 
@@ -51,7 +52,8 @@ full-duplex-models/
 │   ├── 03_thinking_machines.md            # 03. Thinking Machines & 商业 API 对照（含 GPT-Live-1.2）
 │   ├── 04_nvidia_duplex_tools.md          # 04. NVIDIA 全双工工具调用双路线
 │   ├── 05_qwen_omni_and_duplexomni.md     # 05. Qwen 全模态实时家族 & DuplexOmni
-│   └── 06_async_thinking_and_rag.md       # 06. 异步思考、等待期口播与流式检索前沿
+│   ├── 06_async_thinking_and_rag.md       # 06. 异步思考、等待期口播与流式检索前沿
+│   └── 07_duplex_qwen3_4b.md              # 07. Duplex-Qwen3-4B 与逐帧训练数据
 └── assets/                                # 21 组 Dark/Light 双主题 SVG + @2x PNG 架构图
 ```
 
