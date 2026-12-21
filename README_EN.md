@@ -20,6 +20,7 @@
 | **04** | **[NVIDIA VoiceChat-11B & Frontend-Backend](docs/04_nvidia_duplex_tools.md)** | Industrial full-duplex tool calling | **80 ms** `Function Head` + `fast-decode/inject` (`NeMo-Speech.cpp`) vs. Duplex STT frontend + LangGraph backend |
 | **05** | **[Qwen Omni Family (2.5 → 3.8 / Audio-3.1 / Agent) & DuplexOmni](docs/05_qwen_omni_and_duplexomni.md)** | Thinker–Talker & S1/S2 fast-slow brain | Qwen3-Omni causal `Code2Wav` (234 ms) → 3.5/3.8 **ARIA** + GDN + 48 kHz; **Audio-3.1-Live** & open-source **Audio-Agent**; **DuplexOmni** 480 ms S1/S2 code audit |
 | **06** | **[Async Thinking, Wait-Time Speech & Streaming RAG](docs/06_async_thinking_and_rag.md)** | 4 orthogonal latency-hiding axes (8 papers) | LUCY, KAME, MoshiRAG, Context Spanning, Shih (ICLR 26), SHANKS (ACL 26), UPenn DAPO, InterRS |
+| **07** | **[Duplex-Qwen3-4B](docs/07_duplex_qwen3_4b.md)** | Text-based full-duplex dialogue | **80 ms** dual token streams, timing head, synthetic dialogue pipeline and a 211-frame case study (Chinese) |
 
 ## License
 
