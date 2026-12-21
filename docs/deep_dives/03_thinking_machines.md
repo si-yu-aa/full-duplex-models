@@ -19,16 +19,16 @@
 - **已公开且可核实**：架构总图、200 ms 时间轴关系、`276B / 12B active` MoE 规模、FD-bench 与主动视觉评测表、开源推理底座 [**SGLang PR `#19171`**](https://github.com/sgl-project/sglang/pull/19171)、确定性算子思路，以及 7 月发布的开权重后台推理候选模型 [**Inkling / Inkling-Small**](https://thinkingmachines.ai/news/introducing-inkling/#multimodality)。
 - **`[未公开]`**：`TML-Interaction-Small` 权重、完整技术报告、精确层数/头数/专家数/控制符表、预训练数据与 Loss 配方、客户端硬停播协议及前后台序列化细节。
 
-### 与两大商业 Live API 的客观能力对照（截至 2026-12-03）
+### 与两大商业 Live API 的客观能力对照（截至 2026-12-21）
 
 > **严谨口径**：GPT-Live、GPT-Realtime 与 Gemini Live 同样闭源，下表只对比官方 API 文档可直接核实的接口契约，绝不猜测其未公开内部实现。
 
 | 能力维度 | Thinking Machines（2026.05 研究系统） | OpenAI GPT-Live / Realtime（截至 2026.12） | Google Gemini Live（截至 2026.12） |
 | :--- | :--- | :--- | :--- |
-| **话权管理** | 200 ms 序列原生保留静默与重叠，前台模型自主决定等待、接话、插话或附和 | **GPT-Live** 持续听说并自主发声；**Realtime** 默认 `server_vad`/`semantic_vad` 或客户端手动切轮（[迁移指南](https://developers.openai.com/api/docs/guides/live-migration)） | `realtimeInput` 增量上行；默认自动 VAD（`START_OF_ACTIVITY_INTERRUPTS`），可关闭改发 `activityStart`/`activityEnd`（[API 参考](https://aistudio.google.com/api-reference/live)） |
-| **重叠语音与同传** | 展示边听边说、短附和及请求驱动的语音同传 | **GPT-Live** 明示全双工并演示同传；Realtime 另有独立 `gpt-realtime-translate` | 对话端点支持流式收发与打断；独立 `gemini-4-live-translate` 边听边译（纯音频） |
-| **时间与视觉主动性** | 音视频文本共享 200 ms 时间轴；支持定时提醒、线索重叠插话与纯画面变化触发开口 | `gpt-live-1.1` 为音频+文本；`gpt-realtime-2.1` 支持图像输入 | `realtimeInput.video` 最高 1 fps；**Gemini 4 Live**（2026-12-02）支持 `proactivity.proactiveVideo` 配合 `proactiveAudio` 触发视觉主动提醒（[能力文档](https://aistudio.google.com/docs/live-api/capabilities#proactive-video)） |
-| **后台推理与工具** | 前台把完整对话上下文委派给独立 Background Model，后台流式回传、前台择机融入 | **GPT-Live** 提供托管 `responses` 与应用侧 `client`（经 `session.thinking.append` / `session.commentary.append` 注入）两种委派（[委派指南](https://developers.openai.com/api/docs/guides/live-delegation)） | 3.8 Live 与 **4 Live** 支持 `NON_BLOCKING` 异步函数与后台思考（`LOW/MEDIUM/HIGH` 档位暴露 `interaction_status`）（[工具文档](https://aistudio.google.com/docs/live-api/tools#async-function-calling)） |
+| **话权管理** | 200 ms 序列原生保留静默与重叠，前台模型自主决定等待、接话、插话或附和 | **GPT-Live** 持续听说并自主发声，`1.2` 新增 **`speech_eagerness`** 参数调节接话积极度；**Realtime** 默认 `server_vad`/`semantic_vad` 或客户端手动切轮（[迁移指南](https://developers.openai.com/api/docs/guides/live-migration)） | `realtimeInput` 增量上行；默认自动 VAD（`START_OF_ACTIVITY_INTERRUPTS`），可关闭改发 `activityStart`/`activityEnd`（[API 参考](https://aistudio.google.com/api-reference/live)） |
+| **重叠语音与同传** | 展示边听边说、短附和及请求驱动的语音同传 | **GPT-Live** 明示全双工并演示同传（`1.2` 另设纯语音轻量版 `Quip`）；Realtime 另有独立 `gpt-realtime-translate` | 对话端点支持流式收发与打断；独立 `gemini-4-live-translate` 边听边译（纯音频） |
+| **时间与视觉主动性** | 音视频文本共享 200 ms 时间轴；支持定时提醒、线索重叠插话与纯画面变化触发开口 | **`gpt-live-1.2`（2026-12-18）正式支持原生全双工实时摄像头与手机屏幕共享**（统一 WebRTC `/v1/live/sessions` + Instant Connect，动态开关视频）；`gpt-live-1.1` 为音频+文本；`gpt-realtime-2.1` 支持图像输入 | `realtimeInput.video` 最高 1 fps；**Gemini 4 Live**（2026-12-02）支持 `proactivity.proactiveVideo` 配合 `proactiveAudio` 触发视觉主动提醒（[能力文档](https://aistudio.google.com/docs/live-api/capabilities#proactive-video)） |
+| **后台推理与工具** | 前台把完整对话上下文委派给独立 Background Model，后台流式回传、前台择机融入 | **GPT-Live** 前端严禁直接调工具（仅允许对话 / 挂断 / 委派），提供托管 `responses` 与应用侧 `client`（经 `session.thinking.append` / `session.commentary.append` 注入）两种委派（[委派指南](https://developers.openai.com/api/docs/guides/live-delegation)）；前端按时长计费（语音 \$0.05/分・音视频 \$0.07/分・待机 \$0.02/分），后台按 Token 另算 | 3.8 Live 与 **4 Live** 支持 `NON_BLOCKING` 异步函数与后台思考（`LOW/MEDIUM/HIGH` 档位暴露 `interaction_status`）（[工具文档](https://aistudio.google.com/docs/live-api/tools#async-function-calling)） |
 
 > **关键辨析：别把「可打断的双向流式（Barge-in）」和「原生全双工」混为一谈**  
 > 1. **`realtimeInput` 不是另一个模型，只是 Gemini Live API 里的实时上行流字段**（对应结构化历史通道 `clientContent`）；  
@@ -195,7 +195,7 @@ TML 把内部解法直接开源贡献给了 SGLang（[`sgl-project/sglang#19171`
 
 - **客观短板与时间差提醒**：
   1. **五月表内已可见短板**：流式音视频问答 **QIVD**（`54.0%`）落后于 Qwen 3.5 RT（`59.0%`）与 GPT-2.0 xhigh（`58.2%`）；**Audio MultiChallenge**（`43.4%`）落后于 GPT-2.0 xhigh（`48.5%`）；另外文章展示了语音同传，但未公布独立同传的准确率、首译延迟与持续滞后；
-  2. **2026 下半年竞品已大幅追赶**：OpenAI 9 月报告 **GPT-Live-1** 较 GPT-Realtime-2.1 在 Full-Duplex-Bench 跃升 **+30 个百分点**；Google 12 月 2 日报告 **Gemini 4 Live** 的 `ProactiveVideoQA` 达 **49.8**（WEB/EGO 82.7% 子集口径）且 TTFA 低至 **0.39 s**。目前三家最新版本尚缺同口径联合实测。
+  2. **2026 下半年竞品已大幅追赶**：OpenAI 9 月报告 **GPT-Live-1** 较 GPT-Realtime-2.1 在 Full-Duplex-Bench 跃升 **+30 个百分点**；Google 12 月 2 日报告 **Gemini 4 Live** 的 `ProactiveVideoQA` 达 **49.8**（WEB/EGO 82.7% 子集口径）且 TTFA 低至 **0.39 s**；OpenAI 12 月 18 日发布 **`GPT-Live-1.2`** 补齐原生全双工视频与屏幕共享后，`ProactiveVideoQA` 进一步提升至 **52.3**（WEB+EGO 子集 **50.6**，超过 Gemini 4 Live 的 49.8 与 Gemini Live Duplex 1 的 37.7），并在 `AudioAgentBench` 位列 15 模型 **#1（93.5%）**、$\tau$-Voice 2.0 高推理档位达 **89.1%–93.5%**（第三方实测中位 TTFA 约 **1.27–1.40 s**，明显以部分首音延迟换取后台任务完成率；且 System Card 披露其独立前端首次在生化风险维度触及 “High” 线，内部声学表征、时钟与视觉采样策略仍 `[未公开]`）。目前三家最新版本尚缺同口径联合实测。
 
 ---
 
