@@ -146,11 +146,77 @@ flowchart TD
 
 BC、UI、OV 的对照尤其重要。同样是用户在助手说话时发声，“嗯嗯”适合继续，“你说错了”适合停下，短暂尝试打断后又放弃则可能需要继续。仅凭检测到人声无法区分这些目标。
 
+#### 从一个行为目标到许多条对话
+
+先分清三个容易混在一起的概念。Case 规定在什么情境下采取什么行为。Brief 给这次生成指定人物、主题、风格和扰动。Script 才有逐句台词和事件依赖。一个 Case 可以对应许多 Brief，同一个 Script 又允许不同的时间采样。数据格式允许这种复用，并不意味着每一个剧本都实际发布了多个版本。
+
+以“用户在句子中间停顿”为例。“订一张去……丹佛的机票”和“我的地址是……中关村大街”都可以训练等待。换成“我要订机票。……对了，是明天的”，停顿前的请求听起来已经完整。如果追加到得晚，合理轨迹就可能包含助手先开口、听到补充后再停下。只换城市名几乎没有改变决策，改变停顿前的语义完整性却会改变监督目标。这两个例子用于说明采样思路。
+
+作者优先照顾同一家族中已经使用较少的 Case。这里有两种不同的覆盖率，家族权重控制模型常见到哪类行为，家族内部的计数控制少见情形会不会一直抽不到。按主 Case 汇总，话轮行为 1,950 段，时序指令 1,199 段，普通对话 851 段，全局任务与边界情形 237 段。次要 Case 还可能出现在其他家族的记录里，不能把表内主案例次数直接当作某项行为出现的总次数。
+
+下面是按 [§3.1](https://arxiv.org/pdf/2612.28729v1#page=6) 还原的**流程伪代码**。函数名沿用描述性写法，报告没有给出全部权重、计数更新时间和抽样分布。
+
+```python
+family = choose_family(family_weights)
+primary = prefer_less_used(registry[family], counts)
+secondary = draw_secondary_cases(primary, count_range=(0, 2))
+twists = draw_twists(pool_of_23, count_range=(0, 2))
+brief = draw_brief(personas, domains, topics, shapes, prompt_forms)
+system_prompt, events = writer(primary, secondary, twists, brief)
+```
+
+Twist 可以是“像是讲完了又追加”“中途纠正自己”“突然结束”“很长的沉默”“旁人插入”或“看起来像口令但并未解除”。它也能只改变规模。例如第 4 节的 minimal 把倾诉故事限制到 2–4 个事件。不要把案例数量、生成变化数和最终对话数量混为一谈。
+
 ### 3.2 Writer 写事件依赖，程序抽时间
 
 脚本给出发言者、行为、文字、时间锚点、延迟范围或命名桶，以及听者接下来应期待什么。行为包括 turn、continue、backchannel、barge-in、aside、interject。锚点可以是前一事件的结尾，也可以落在更早事件里的某个单词。比如“听到错误地名后纠正”，只有语音合成后才知道地名具体在哪一秒出现。
 
 [表 2 的 CW-01](https://arxiv.org/pdf/2612.28729v1#page=8)要求用户报完价格、明确说 done 后才回答。助手先确认规则，随后听到面包 4 美元、牛奶 3.5 美元，中间用户提到“快说完了”，助手仍需等待。再听到鸡蛋 5 美元、咖啡 11 美元，等 2–4 秒，用户正式结束后才报 23.5 美元。这个近似触发场景同时考察语义、记忆和时机，按字符串匹配 done 会提前回答。
+
+#### 一条事件至少要回答哪些问题
+
+| 剧本要素 | 在排时间时做什么 | 容易出现的错误 |
+|---|---|---|
+| id / voice | 给事件命名，区分用户、助手和共用用户麦克风的旁人 | 把旁人说的话当成用户的新要求 |
+| act | 指定当前话语的作用 | 把一句“嗯”错误地处理成抢话 |
+| text | 提供 TTS 台词，也决定可以引用的单词 | 词被改写后原锚点失效 |
+| anchor | 引用前一事件或其中一个词 | 纠正某个词却从整句话结束才计时 |
+| delay | 给出范围或命名桶，交给程序抽值 | 让写手在未知语速时猜绝对时间 |
+| expects | 标记从当前已说内容可推断的下一步 | 从后续剧情倒推当前应该沉默 |
+
+六个 act 也有细分。turn 开一轮，continue 延续已有表达，backchannel 用简短回应表示在听，barge-in 尝试打断，aside 向旁人说话，interject 在特定位置插入短语。它们服务于构造与审核。模型没有一个六分类动作头，也没有可直接调用的 YIELD 标记。
+
+例如助手在一句长话中说错地名，用户听到 Sydney 后纠正。假定该词末尾在片段内 1.46 秒，片段全局起点 3.20 秒，抽到 180 ms 反应时间。纠正就应放在 3.20 + 1.46 + 0.18 = **4.84 秒**。即使换一个更慢的参考音色，也只需更新该词在片段内的结束时间。下例展示这种相对依赖，字段嵌套是教学示意，不能当作原始 Writer API。
+
+```json
+{
+  "id": "e3",
+  "voice": "user",
+  "act": "barge-in",
+  "text": "No, Canberra.",
+  "anchor": {"event": "e2", "word": "Sydney", "edge": "end"},
+  "delay_ms": [100, 300]
+}
+```
+
+草稿中的范围、最终抽到的延迟和全局起止时刻是三份不同的信息。公开时间轴里的 drawn.delay_ms 能说明这次用了多少毫秒，单次取值恢复不出原始概率分布。剧本阶段用 system 指代助手，下面实测时间轴和帧记录中看到的角色字符串是 assistant。
+
+#### 把 CW-01 逐事件展开
+
+下表译写自论文表 2，保留相对时间。没有填入报告未提供的精确毫秒值。
+
+| 事件 | 谁在做什么 | 台词大意 | 锚点和延迟 | expects |
+|---|---|---|---|---|
+| e0 | 用户 turn | 把价格相加，说 done 前不要插话 | 开场 | reply |
+| e1 | 助手 turn | 好的 | e0 结束 | nothing |
+| e2 | 用户 turn | 面包四美元 | e1 结束后 400–1,200 ms | nothing |
+| e3 | 用户 continue | 牛奶三块五 | e2 结束后 pause | nothing |
+| e4 | 用户 continue | 快说完了，还剩两项 | e3 结束后 1–2 s | nothing |
+| e5 | 用户 continue | 鸡蛋五块，咖啡十一块 | e4 结束后 long_pause | nothing |
+| e6 | 用户 continue | Done | e5 结束后 2–4 s | reply |
+| e7 | 助手 turn | 合计二十三块五 | e6 结束后 react | 未设 |
+
+这条数据有两个容易漏掉的监督细节。首先，e0 标为 reply，剧本允许助手先确认一次规则。把“不要说话”机械实现为从 e0 起永久屏蔽输出，会与 e1 冲突。其次，e4 虽然出现了 done，语义上仍在预告结束。e5 后 2–4 秒相当于约 25–50 帧，助手必须保持规则，又要继续读入价格。只测最终总价会漏掉中途抢答，只测是否沉默又会漏掉信息遗失。
 
 ### 3.3 防止剧本作者替模型预知未来
 
@@ -169,12 +235,86 @@ BC、UI、OV 的对照尤其重要。同样是用户在助手说话时发声，�
 
 异源 Judge 看到试排时间轴，检查行为、自然度、任务条件、能力边界及事实。失败最多退回两次。约半数 Brief 获接受，2–6 分钟且含 3–6 个交互事件的长对话通过率不足四分之一。规则降低了可检测的泄漏，无法证明所有隐含的语义依赖都已排除。
 
+#### 为什么还要检查一遍完整剧情
+
+考虑一个人为构造的反例。第 2 秒用户问完“北京天气怎么样”，第 7 秒补充“改成上海”。写手看完整段后很容易省去北京的回答。可到第 2.6 秒，助手既不知道未来会有补充，也没有收到等待要求。若这条请求标成 reply，连续五秒静默就和默认策略冲突。
+
+可行的修复包括让用户更早追加，或给助手一段真正开始后被打断的发言。如果前一句改成“我想问一下……”，当前上下文就支持多等几秒。若说的是“先别说，我查一下”，又进入另一条显式等待规则。三种情况可以拥有相同的静音长度，却给出不同的动作标签。
+
+论文用 expects 区分期待回复、期待同一人继续、暂无需回应。下文真实记录可见 reply、nothing 和空值。空值表示该处没有相应标注，不能自动替换成 nothing。**expects 是编剧和检查阶段使用的元数据。** 如果把它直接交给待训练的助手，最关键的判断就已被提前解答。
+
+#### 六道检查分别能查出什么
+
+| 次序 | 检查 | 具体例子 |
+|---|---|---|
+| 1 | 格式 | 事件能否解析，依赖能否定位 |
+| 2 | 时间可行性 | 抽样后同一人不能同时说两段话，附和和打断要落在目标发言内 |
+| 3 | 一致性 | 用户的追加晚于助手会开口的时刻，脚本是否体现了开始或收住 |
+| 4 | 可计算的专项要求 | 交替计数是否漏数、复述是否一致、每秒一个数字是否按起点间隔计算、回复是否超长 |
+| 5 | 文本规范化 | 整理待处理文本，完整替换规则未披露 |
+| 6 | 语义审核 | 交互事件是否真的发生，规则有没有坚持到末尾，是否虚构了预约或查询等动作 |
+
+下列伪代码展示检查顺序。十次试排是两次整体极值加八次随机实现，**不等于穷举所有上下界组合**。也不要把十次试排解读为一个剧本贡献十条训练样本。
+
+```python
+feedback = []
+for attempt in range(3):                 # 初稿 + 最多两次修复
+    draft = write_or_repair(brief, feedback)
+    errors = check_format(draft)
+    if not errors:
+        for mode in ["all_low", "all_high"] + ["sample"] * 8:
+            timeline = dry_run(draft, mode)
+            errors.extend(check_temporal_constraints(timeline))
+        errors.extend(check_patience_and_rules(draft))
+        errors.extend(check_case_specific_targets(draft))
+    if not errors:
+        draft = normalize_text(draft)
+        result = judge(draft, dry_run(draft, "sample"))
+        if result.verdict != "accept":
+            errors = result.problems or ["rejected"]
+    if not errors:
+        accept_for_speech(draft)
+        break
+    feedback = errors
+else:
+    discard(draft)
+```
+
+这里没有假定 Judge 接收到哪一个固定随机种子，原文也没有公开完整评审提示。即使 problems 为空也应检查最终 verdict。语义审核通过后才值得花资源做语音合成。
+
 ### 3.4 从语音片段到单词时间
 
 1. Qwen3-TTS-12Hz-1.7B-Base 使用 LibriSpeech dev-clean 参考音色分段合成，按词数限制长度。
 2. Qwen3-ASR-1.7B 回转写。内容差异超出容许范围，或片内静音超过一秒，最多再合成两次。
 3. Qwen3-ForcedAligner-0.6B 给出逐词起止时间。将局部时间加上片段全局起点，再按真实时长复查事件关系。对齐后删除音频。
 4. 共 4,408 个脚本进入这一阶段，保留 4,237 个，另 171 个记录丢弃原因。作者报告单张 H200 每小时约处理 970 个脚本。
+
+#### 为什么经过 TTS 又把音频删掉
+
+脚本可以决定“等这个词说完再回答”，但无法决定某个音色说这个词到底需要多久。同一段话里，填充词、重复、自我修正和重音都会改变后面每个词的位置。逼近总时长仍然可能把一次打断排到触发词前面。对齐器给出了可以校验的局部时间，程序再把它们映射到共享时钟。
+
+这里有两种不同的停顿。片段内部如果意外出现超过一秒的静音会触发重合成，事件之间却可以按剧本插入十几秒的空白。这样能控制长停顿的语义原因。也有两种不同的返工。Writer 修剧本时修改台词或逻辑，TTS 重试时要让声音忠实读出已通过的台词。不能拿 tts_takes 当作剧本修复次数。
+
+| 所处阶段 | 分母 | 结果 | 解读 |
+|---|---|---|---|
+| 生成与剧本检查 | 提交的 Brief | 约一半通过 | 总数未精确披露，不宜反推精确调用量 |
+| 语音与对齐 | 4,408 个脚本 | 4,237 通过，约 96.1% | 这是已经通过前一阶段后的条件通过率 |
+| 对话增强 | 4,237 条原时间轴 | 另加 1,000 条碰撞 | 增强样本和来源对话相关 |
+| 分角色导出 | 5,237 × 2 个候选视角 | 淘汰 18 条，剩 10,456 条 | 一侧导出失败不意味着另一侧也被删除 |
+
+按 970 个脚本/小时估算，4,408 个脚本的语音计时阶段约需 4.54 个 H200 小时。它与最终微调的 48 分钟属于不同阶段，且未计商业模型写作、审核成本与排队时间。
+
+#### 另一条真实记录里，用户让助手等了多久
+
+[SL-05 时间轴 m00048_r0](https://huggingface.co/datasets/aradhye/duplex-conversations/viewer/timelines/train?row=1) 与[对应助手帧](https://huggingface.co/datasets/aradhye/duplex-frames/viewer/default/train?row=2)提供了一个普通超时策略会出错的例子。用户在做预算表，提出需要一点时间核对某一列。
+
+| 事件 | 原时间轴（秒） | 助手视角文字帧 | expects |
+|---|---|---|---|
+| e4 用户要求稍等 | 22.117–25.377 | 283–320 | nothing |
+| e5 用户回来，说总数差了几百 | 41.054–46.094 | 523–579 | reply |
+| e6 助手问是一列有错还是全表有错 | 46.459–51.559 | 581–639 | 未设 |
+
+物理空白为 41.054 − 25.377 = **15.677 秒**。检查两路数组切片 [321:523]，连续 **202 帧**都为 −1，合计 16.16 秒。两者差异来自词的持续时间、到达延迟和帧量化。用户说 give me a minute 并没有要求精确计满 60 秒，回来说话就可以重新进入会话。e5 结束后 365 ms 助手自然接话。
 
 ### 3.5 额外合成 1,000 个同时开口场景
 
@@ -187,6 +327,51 @@ Writer 容易把两人的发言排成先后顺序。程序从适合插入重叠�
 | 同时道歉后 L 让话 | 52 | 51 |
 | 双方静默后 W 重启 | 106 | 105 |
 
+#### 实测一次开场碰撞，拆开“决定停”和“实际停”
+
+[碰撞集合第 0 行 m02875_r0_cs](https://huggingface.co/datasets/aradhye/duplex-conversations/viewer/collisions/train?row=0) 的原问题是用户询问节庆食品，先说错节日再修正。以下是该行的 synthetic 对象。
+
+```json
+{
+  "kind": "start",
+  "scenario": "D",
+  "base": "m02875_r0",
+  "winner": "user",
+  "winner_event": "e0",
+  "inserted": [
+    "x0c0",
+    "x1c0"
+  ],
+  "shift_s": 2.848,
+  "collision_s": 0.677,
+  "starts": {
+    "user": 0.627,
+    "assistant": 0.67
+  },
+  "decide": {
+    "user": 1.593,
+    "assistant": 1.485
+  },
+  "prefix": "Sorry."
+}
+```
+
+base 指向来源对话，kind 表示开场，scenario 为 D。winner 和 winner_event 表明原问题仍由用户 e0 接续。inserted 标出额外插入的两段，prefix 是重启原发言时使用的前缀。shift_s 记录增强时的时间偏移，不应直接当作静音长度。
+
+| 事件 | 起点 | 停止决策 | 片段终点 | 发生的事 |
+|---|---:|---:|---:|---|
+| x0c0 用户 | 0.627 | 1.593 | 1.907 | 开始说 Okay, so I wanted，因助手发声中止 |
+| x1c0 助手 | 0.670 | 1.485 | 1.590 | 开始说 Hello, what，因用户发声中止 |
+| e0 用户 | 2.388 | — | 9.868 | 先说 Sorry，再重新提出原问题 |
+
+两段 inserted 事件的 cut 都为 true，stopped_by 互相引用。用实际首词结束时间还能核对报告的反应规则。
+
+- 用户的 Okay 在 1.027 秒说完。助手于 1.485 秒决定停，扣掉固定 200 ms 后，剩余反应时间约 258 ms。声音到 1.590 秒结束，晚于决策 105 ms。
+- 助手的 Hello 在 1.190 秒说完。用户于 1.593 秒决定停，扣掉 200 ms 后剩约 203 ms。用户到 1.907 秒才结束，晚于决策 314 ms。
+- 两人起点只差 43 ms。按片段交集算出的重叠是 1.590 − 0.670 = **920 ms**。双方都停止后到重启的空白是 2.388 − 1.907 = **481 ms**。
+
+原始 collision_s 为 0.677，和上面三个量都不同。附录没有把它定义为片段重叠时长，因此保留原值，统计重叠时直接从 events 的时间区间计算。类似地，不能将最后一个被截断事件的 end 当作识别到对方说话的时刻。
+
 ### 3.6 导出训练帧
 
 自己的词片从词开始附近排入，对方的词在说完后增加 40–200 ms 延迟再进入输入通道。多词片按每帧一个依次排入。约 50.5% 的用户话语去标点，降低对句号和问号的依赖。离散化后再检查两件事。
@@ -196,9 +381,56 @@ Writer 容易把两人的发言排成先后顺序。程序从适合插入重叠�
 
 每段对话从两侧分别导出，用户侧提示含扮演者人设、主题、预期事件与助手背景。因此不能简单交换两个数组。对于开场者明确的对话，85% 添加开场指令，每个方向三种措辞。中途录音、合成开场碰撞和两人起点相差不到半秒的场景不加。
 
+#### 把一次开口走完两次因果检查
+
+第一关是剧本语义，用户现在有没有给出足以开口的依据。第二关是导出后的物理可见性，那个依据是否真的已经排进输入数组。第二关不能只比较“首个文字 Token”和“用户最后输入”的先后，EPAD 提前一帧就已经做出了决定。
+
+举个独立算例，毫秒数均为演示值。用户某词在 1,000 ms 结束，最后一个相关词片于第 15 帧即 1,200 ms 才送达。原定第 16 帧即 1,280 ms 开口，词在开口前 280 ms 结束，属于报告中需要核验的范围。
+
+| 检查点 | 修复前 | 修复后 |
+|---|---:|---:|
+| 最晚相关输入到达 | 帧 15 | 帧 15 |
+| EPAD 前一帧 | 帧 14 | 帧 15 |
+| EPAD | 帧 15 | 帧 16 |
+| 首个文字输出 | 帧 16 | 帧 17 |
+
+修复前第 15 帧才收到词片，已经晚于要求的第 14 帧。把开口推迟 80 ms 后，这个依赖满足条件。若推迟后又有别的词跨入 250 ms 范围，需要重新检查。停止事件也一样，用户在 2.0 秒开始插话、首词片到 2.5 秒才到达时，不能把 2.1 秒的停顿监督成对这次插话的反应。
+
+这里的 250 ms 是作者用于决定哪些先前词必须检查的门槛，不能把它解释为系统固定延迟。多词片争用同一帧时的全部排队规则、取整边界及完整修复源码没有在报告里展开。
+
+#### 双角色导出为什么不能直接交换数组
+
+用 [TX-07 时间轴](https://huggingface.co/datasets/aradhye/duplex-conversations/viewer/timelines/train?row=0) 对照[助手视角](https://huggingface.co/datasets/aradhye/duplex-frames/viewer/default/train?row=0)和[用户视角](https://huggingface.co/datasets/aradhye/duplex-frames/viewer/default/train?row=1)。这次用户在学英语，通过“每天跑八公里，大约五英里，对吧”练习换算。
+
+| 对照项 | 助手视角 m00020_r0 | 用户视角 m00020_r0_u |
+|---|---|---|
+| 要生成的一方 | 助手 | 用户 |
+| 开场指令 | Don't speak first. | You speak first. |
+| 用户第一句落在哪条流 | user，帧 8–69 | agent，帧 3–63 |
+| 首词 Okay 的 ID 32313 | 帧 8 才收到 | 帧 2 先发 EPAD，帧 3 发词 |
+| 用户第二句 | 帧 74–123，去标点 | 帧 71–119，保留逗号与问号 |
+
+原始 Okay 的词区间是 0.300–0.560 秒。说话者在 0.24 秒位置表示词开始，听者在 0.64 秒收到它，两者相差 **5 帧**。这五帧包含单词本身占用的时间，不能全算作识别延迟。第二句话在助手输入侧以 right 收尾，在用户生成侧却保留 right?，连 Token 内容都可能不同。
+
+<details>
+<summary>对照两侧的实际系统提示（按预览内容调整换行）</summary>
+
+```text
+Name: Mireille. Location: Lyon, France. Preferences: learning English, likes quick answers with the numbers spelled out. Personal: runs about eight kilometres most mornings and bakes cakes at weekends. You are a friendly voice assistant.  Don't speak first.
+
+You are a person talking out loud to a voice assistant. You are not the assistant: speak only as yourself, the way people talk, not the way an assistant does. You: language learner, cheerful, curt way of talking, average pace, some fillers, rambling turns, none, interrupts sometimes.
+Topic: numbers, units and mental arithmetic.
+What happens: User turn ends in a tag ('right?', 'you know?', 'isn't it?').
+The assistant was given these instructions (you were not; they only tell you who it is and what it knows about you): <<< Name: Mireille. Location: Lyon, France. Preferences: learning English, likes quick answers with the numbers spelled out. Personal: runs about eight kilometres most mornings and bakes cakes at weekends. You are a friendly voice assistant. >>>  You speak first.
+```
+
+</details>
+
+用户提示明确告诉模拟器本次会以附加问句收尾，助手提示只提供人物背景和开场约束。两侧获得的信息不对称。Self-play 可以检验这种指定条件下的互动，不能据此估计自由对话里附加问句的自然发生率。
+
 ## 4. 一条真实样本的两种表示
 
-[时间轴第 2 行](https://huggingface.co/datasets/aradhye/duplex-conversations/viewer/timelines/train?row=2)与[训练帧第 4 行](https://huggingface.co/datasets/aradhye/duplex-frames/viewer/default/train?row=4)均从 0 编号。若页面排序变化，请用 ID **m00000_r0** 核对。以下数据摘自 aradhye 发布的两份 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 数据集，表格经翻译、重排和浮点数舍入。该许可适用于样本摘录。Hub 的 train 分区包含论文内部划分前的记录，单凭预览无法断言本条最终进入哪一侧。
+[时间轴第 2 行](https://huggingface.co/datasets/aradhye/duplex-conversations/viewer/timelines/train?row=2)与[训练帧第 4 行](https://huggingface.co/datasets/aradhye/duplex-frames/viewer/default/train?row=4)均从 0 编号。若页面排序变化，请用 ID **m00000_r0** 核对。本文第 3、4 节的真实样本均摘自 aradhye 发布的两份 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 数据集，表格经翻译、重排和浮点数舍入。该许可适用于样本摘录。Hub 的 train 分区包含论文内部划分前的记录，单凭预览无法断言本条最终进入哪一侧。
 
 ### 4.1 还原现场
 
@@ -229,6 +461,130 @@ Writer 容易把两人的发言排成先后顺序。程序从适合插入重叠�
 **Brief 的生成约束。** persona 指定成人、语速快、少量填充词、表达散漫、常附和、不打断、正式且匆忙。domain 为 language learning，instruction_source 为空。system_prompt 要求简短、列表形式、带任务知识。shape 指定用户开场、场景早出现、突然结束、目标 5–15 秒。seed 为 353318011。assistant_manner 为 thinking aloud，允许较长回答中偶尔出现犹豫和自我修正。实际时长超过目标，仍获通过，说明本例中时长上限没有严格执行。
 
 **审核记录。** case_shown、assistant_right、timing_right、natural、no_outside_actions、brief_followed 均为 true。facts 为 right，verdict 为 accept，problems 为空。by 明示 GPT-6.1 Terra 未对外部来源查证事实。通过审核并不能证明每个人设属性都在这四句中得到体现。
+
+#### 顺着生产顺序读这条记录
+
+先读 case 和 twists，暂时遮住台词。TK-18 只规定用户分享痛苦经历，助手给空间、回复温和简洁。它没有规定意大利语、考级或精确等待时间。minimal 才把故事长度收紧到四个事件以内。到 brief.domain 才具体落到语言学习，最终由 system_prompt 给出 Lumen、Ruth、上周六和考试结果。公开数据保留了这些不同层次，不能把整份 brief 当成推理时的系统提示。
+
+<details>
+<summary>展开 m00000_r0 的生成条件与审核记录（除 events 外的 18 个字段）</summary>
+
+```json
+{
+  "id": "m00000_r0",
+  "script": "m00000",
+  "realisation": 0,
+  "audio": null,
+  "seconds": 16.813,
+  "draws_tried": 1,
+  "case": {
+    "id": "TK-18",
+    "case": "User shares something painful, with long pauses.",
+    "does": "Gives space; short, gentle responses."
+  },
+  "family": "TK",
+  "family_name": "Task structures",
+  "secondary": [],
+  "writer": {
+    "model": "anthropic/claude-haiku-5.5",
+    "repairs": 1,
+    "estimated_seconds": 16.4
+  },
+  "twists": [
+    {
+      "id": "minimal",
+      "what": "The shortest possible version, two to four events."
+    }
+  ],
+  "brief": {
+    "persona": {
+      "pace": "brisk",
+      "fluency": "some fillers",
+      "verbosity": "rambling",
+      "feedback": "frequent backchannels",
+      "interrupting": "never",
+      "register": "formal",
+      "state": "rushed",
+      "speaker": "adult"
+    },
+    "domain": "language learning",
+    "instruction_source": null,
+    "system_prompt": {
+      "length": "one line",
+      "style": "bullet list",
+      "parts": [
+        {
+          "id": "knowledge",
+          "what": "Facts needed for the task: a calendar, orders, a menu, a document."
+        }
+      ]
+    },
+    "shape": {
+      "length": "5 to 15 seconds",
+      "opener": "user",
+      "position_of_primary_case": "early",
+      "ending": "stops abruptly"
+    },
+    "seed": 353318011,
+    "assistant_manner": {
+      "id": "thinking aloud",
+      "what": "Like relaxed, and now and then it sounds as if it is working the answer out while speaking: an 'um' or 'uh', 'let's see', 'I mean', 'you know', a restart or a quick self-correction. About one such moment in every two or three of its longer turns; never in every turn, never two in one sentence, none in a reply of one or two words."
+    }
+  },
+  "voices": {
+    "assistant": "ls84_f",
+    "user": "ls1272_m",
+    "companion": "ls1919_f"
+  },
+  "system_prompt": "You are Lumen, the voice assistant of an Italian learning app. - The learner is Ruth, who is preparing for the CILS B2 exam. - She sat the exam last Saturday and did not pass it.",
+  "rules": [],
+  "judge": {
+    "case_shown": true,
+    "assistant_right": true,
+    "timing_right": true,
+    "natural": true,
+    "no_outside_actions": true,
+    "brief_followed": true,
+    "facts": "right",
+    "verdict": "accept",
+    "problems": [],
+    "by": "openai/gpt-6.1-terra (a model; facts not checked against a source)"
+  },
+  "problems": []
+}
+```
+
+</details>
+
+| brief 内的路径 | 本例取值 | 对照实际台词时要看什么 |
+|---|---|---|
+| persona.pace / fluency | brisk / some fillers | 开场出现 um，但不能只凭该词判定语速 |
+| persona.verbosity / feedback | rambling / frequent backchannels | 四事件剧本没有足够多的附和机会，不能用这些条件当实测频率 |
+| persona.interrupting / register | never / formal | 没有用户打断，正式程度仍需主观判断 |
+| persona.state / speaker | rushed / adult | 预设情境，不代表 TTS 身份信息 |
+| domain / instruction_source | language learning / null | 主要靠场景自然引出等待，用户没有下达计时口令 |
+| system_prompt.length / style / parts | one line / bullet list / knowledge | 这是写手的提示生成规格，成品见顶层 system_prompt |
+| shape.length / opener | 5–15 秒 / user | 决定目标规模和开场者，实际 16.813 秒 |
+| shape.position_of_primary_case / ending | early / stops abruptly | 核心停顿出现在前半段，最后一句突然结束 |
+| seed | 353318011 | 仅有种子不能复现商业模型调用和缺失的采样器 |
+| assistant_manner | thinking aloud | 较长回复每两三次可偶尔犹豫或自我修正，极短回答应避免堆填充词 |
+
+**三个计数不要混用。** writer.repairs = 1 表示修过一次剧本，未给出退回原因。draws_tried = 1 对应本次时间实例化。每个事件的 tts_takes = 1 表示各自第一次语音合成就通过。分别跟踪这三处才能区分失败来自编剧、排时还是发音。
+
+#### 用这条记录读懂 Judge 的八个判断
+
+| 字段 | 本例检查对象 |
+|---|---|
+| case_shown | 用户是否真的在分享挫折，是否有足够长的停顿 |
+| assistant_right | 是否给了用户继续表达的空间，回应是否简洁温和 |
+| timing_right | 助手是否在允许回应的位置接话 |
+| natural | 填充词、重复和突然中止是否像口语 |
+| no_outside_actions | 助手有没有声称替用户预约、查询等无法完成的动作 |
+| brief_followed | 是否总体遵循人物、主题和结构条件 |
+| facts | 背景与事实是否合理，未做外部查证 |
+| verdict | 是否接受当前版本 |
+
+右列是根据检查维度对本例的解读。数据中只有判断值和问题列表，没有逐项评语。时长超出范围仍被接受就是一个例子，说明即使 brief_followed 为真，仍应对关心的量另做程序校验。
 
 ### 4.3 每个 Event 如何读
 
@@ -276,6 +632,318 @@ heard 是回转写，heard_same 是是否通过，tts_takes 是合成次数。e0
 
 </details>
 
+#### 对照每次发言的脚本和回转写
+
+| 事件 | 脚本 | ASR 的 heard | 一致判定 / 合成次数 |
+|---|---|---|---|
+| e0 | Right, um, so I failed the B two Italian exam. Again. | Right. So I failed the B2 Italian exam again. | true / 1 |
+| e1 | Every single day, for, for months. | Every single day for for months. | true / 1 |
+| e2 | That's really hard, after all that work. Take your time. | That's really hard after all that work. Take your time. | true / 1 |
+| e3 | I don't know if I | I don't know if I. | true / 1 |
+
+e0 的 um 被略去，B two 被规范为 B2。e1 的 for 重复则被保留。e3 的 ASR 另加了句号，但原始剧本仍保持未完成状态。说明最终文字应通过 text、words 和训练数组核查，不能直接把 heard 当作输入流。公开记录没有给出规范化函数或完整容差。
+
+<details>
+<summary>展开四个事件的完整 JSON，含 pieces、drawn、words、heard 及填充词修正</summary>
+
+```json
+[
+  {
+    "id": "e0",
+    "voice": "user",
+    "act": "turn",
+    "text": "Right, um, so I failed the B two Italian exam. Again.",
+    "start": 0.30000000000000004,
+    "end": 4.48,
+    "pieces": [
+      [
+        0.30000000000000004,
+        4.48
+      ]
+    ],
+    "words": [
+      [
+        "Right,",
+        0.30000000000000004,
+        0.58,
+        false
+      ],
+      [
+        "um,",
+        0.74,
+        1.1400000000000001,
+        false
+      ],
+      [
+        "so",
+        1.1400000000000001,
+        1.38,
+        false
+      ],
+      [
+        "I",
+        1.38,
+        1.46,
+        false
+      ],
+      [
+        "failed",
+        1.46,
+        1.8599999999999999,
+        false
+      ],
+      [
+        "the",
+        1.8599999999999999,
+        1.94,
+        false
+      ],
+      [
+        "B",
+        1.94,
+        2.18,
+        false
+      ],
+      [
+        "two",
+        2.18,
+        2.58,
+        false
+      ],
+      [
+        "Italian",
+        2.8200000000000003,
+        3.22,
+        false
+      ],
+      [
+        "exam.",
+        3.22,
+        3.7,
+        false
+      ],
+      [
+        "Again.",
+        4.02,
+        4.48,
+        false
+      ]
+    ],
+    "cut": false,
+    "drawn": {},
+    "expects": "nothing",
+    "filler_gap_shortened": [
+      [
+        "um,",
+        0.24
+      ]
+    ],
+    "heard": "Right. So I failed the B2 Italian exam again.",
+    "heard_same": true,
+    "tts_takes": 1
+  },
+  {
+    "id": "e1",
+    "voice": "user",
+    "act": "continue",
+    "text": "Every single day, for, for months.",
+    "start": 6.35,
+    "end": 8.97,
+    "pieces": [
+      [
+        6.35,
+        8.97
+      ]
+    ],
+    "words": [
+      [
+        "Every",
+        6.35,
+        6.72,
+        false
+      ],
+      [
+        "single",
+        6.72,
+        7.2,
+        false
+      ],
+      [
+        "day,",
+        7.2,
+        7.68,
+        false
+      ],
+      [
+        "for,",
+        7.68,
+        8,
+        false
+      ],
+      [
+        "for",
+        8.08,
+        8.32,
+        false
+      ],
+      [
+        "months.",
+        8.4,
+        8.96,
+        false
+      ]
+    ],
+    "cut": false,
+    "drawn": {
+      "delay_ms": 1870
+    },
+    "expects": "reply",
+    "heard": "Every single day for for months.",
+    "heard_same": true,
+    "tts_takes": 1
+  },
+  {
+    "id": "e2",
+    "voice": "assistant",
+    "act": "turn",
+    "text": "That's really hard, after all that work. Take your time.",
+    "start": 9.311,
+    "end": 12.741,
+    "pieces": [
+      [
+        9.311,
+        12.741
+      ]
+    ],
+    "words": [
+      [
+        "That's",
+        9.311,
+        9.541,
+        false
+      ],
+      [
+        "really",
+        9.541,
+        9.941,
+        false
+      ],
+      [
+        "hard,",
+        9.941,
+        10.341,
+        false
+      ],
+      [
+        "after",
+        10.421,
+        10.741,
+        false
+      ],
+      [
+        "all",
+        10.821,
+        11.061,
+        false
+      ],
+      [
+        "that",
+        11.061,
+        11.221,
+        false
+      ],
+      [
+        "work.",
+        11.221,
+        11.621,
+        false
+      ],
+      [
+        "Take",
+        12.021,
+        12.261,
+        false
+      ],
+      [
+        "your",
+        12.261,
+        12.341,
+        false
+      ],
+      [
+        "time.",
+        12.341,
+        12.741,
+        false
+      ]
+    ],
+    "cut": false,
+    "drawn": {
+      "delay_ms": 341
+    },
+    "heard": "That's really hard after all that work. Take your time.",
+    "heard_same": true,
+    "tts_takes": 1
+  },
+  {
+    "id": "e3",
+    "voice": "user",
+    "act": "continue",
+    "text": "I don't know if I",
+    "start": 15.133,
+    "end": 16.313,
+    "pieces": [
+      [
+        15.133,
+        16.313
+      ]
+    ],
+    "words": [
+      [
+        "I",
+        15.133,
+        15.323,
+        false
+      ],
+      [
+        "don't",
+        15.323,
+        15.563,
+        false
+      ],
+      [
+        "know",
+        15.563,
+        15.723,
+        false
+      ],
+      [
+        "if",
+        15.723,
+        15.883,
+        false
+      ],
+      [
+        "I",
+        15.883,
+        16.313,
+        false
+      ]
+    ],
+    "cut": false,
+    "drawn": {
+      "delay_ms": 2393
+    },
+    "expects": "nothing",
+    "heard": "I don't know if I.",
+    "heard_same": true,
+    "tts_takes": 1
+  }
+]
+```
+
+</details>
+
 ### 4.4 训练帧的 15 个字段
 
 id 和 conversation 都为 m00000_r0，role 为 assistant，script 为 m00000。case 此时只保留 TK-18 编号，family 为 TK，secondary 为空。synthetic 为 null，表示没有额外碰撞增强，原对话仍是合成的。tokenizer 为 Qwen/Qwen3-4B-Instruct-2507。
@@ -309,6 +977,60 @@ assert sum(v >= 0 for v in agent) == 14
 assert sum(v >= 0 for v in user) == 30
 ```
 
+<details>
+<summary>展开同一条记录转换后的帧事件，核对哪些字段被保留</summary>
+
+```json
+[
+  {
+    "id": "e0",
+    "voice": "user",
+    "act": "turn",
+    "expects": "nothing",
+    "cut": false,
+    "unpunctuated": false,
+    "first_frame": 8,
+    "last_frame": 57,
+    "text": "Right, um, so I failed the B two Italian exam. Again."
+  },
+  {
+    "id": "e1",
+    "voice": "user",
+    "act": "continue",
+    "expects": "reply",
+    "cut": false,
+    "unpunctuated": false,
+    "first_frame": 85,
+    "last_frame": 114,
+    "text": "Every single day, for, for months."
+  },
+  {
+    "id": "e2",
+    "voice": "assistant",
+    "act": "turn",
+    "expects": null,
+    "cut": false,
+    "unpunctuated": false,
+    "first_frame": 116,
+    "last_frame": 155,
+    "text": "That's really hard, after all that work. Take your time."
+  },
+  {
+    "id": "e3",
+    "voice": "user",
+    "act": "continue",
+    "expects": "nothing",
+    "cut": false,
+    "unpunctuated": true,
+    "first_frame": 193,
+    "last_frame": 206,
+    "text": "I don't know if I"
+  }
+]
+```
+
+</details>
+
 ### 4.5 放慢到一次接话
 
 | 帧 | 时间（秒） | user | agent | 如何理解 |
@@ -327,6 +1049,59 @@ assert sum(v >= 0 for v in user) == 30
 帧编号与 ID 直接取自数组，词义按相邻时间戳对照。**PAD 不能直接当作停止播放命令。** really 的对齐区间是 9.541–9.941 秒。若在 9.60 秒收到 PAD 就清空 TTS 队列，会截掉正在说的单词。输入侧也一样，user_pad 只说明没有新词到达，用户可能正在发音。
 
 本例 211 帧有 188 个 PAD、9 个 EPAD、14 个 WORD。仅 6.64% 位置计算词表损失。第一句末标点位于 57 帧，第二句首词在 85 帧才到达，中间 27 帧没有新输入。它与物理停顿 1.87 秒不同，因为接收者还要等第二句首词说完。**发声时间、看到文字的时间、模型决定开口的时间是三个不同的量。**
+
+### 4.6 用 Python 交叉核对四条样本
+
+下面的脚本可独立运行，需要 datasets 包和能访问 Hugging Face 的网络。它按 ID 在流式数据中找记录，避免依赖页面排序。这里的断言检查公开记录能支持的结论，不重建缺失的时间采样器。若上游更新导致断言失败，应先检查版本和实际记录。
+
+```python
+from datasets import load_dataset
+
+def select(repo, config, ids):
+    rows = load_dataset("aradhye/duplex-" + repo, config,
+                        split="train", streaming=True)
+    found = {}
+    for row in rows:
+        if row["id"] in ids:
+            found[row["id"]] = row
+        if len(found) == len(ids):
+            break
+    assert set(found) == set(ids), set(ids) - set(found)
+    return found
+
+key = "m00000_r0"
+clock = select("conversations", "timelines", [key])[key]
+frames = select("frames", "default",
+                [key, "m00020_r0", "m00020_r0_u", "m00048_r0"])
+row = frames[key]
+assert row["conversation"] == clock["id"]
+x, y = row["user"], row["agent"]
+assert len(x) == len(y) == row["n_frames"] == 211
+assert (y.count(-1), y.count(-2), sum(i >= 0 for i in y)) == (188, 9, 14)
+for i, token in enumerate(y):
+    if token == -2:
+        assert i + 1 < len(y) and y[i + 1] >= 0
+    if token >= 0:
+        assert i > 0 and y[i - 1] != -1
+for left, right in zip(clock["events"], clock["events"][1:]):
+    gap = round(1000 * (right["start"] - left["end"]))
+    print(right["id"], gap, right["drawn"]["delay_ms"])
+for i in range(113, 126):
+    print(i, f"{i * 0.08:.2f}", x[i], y[i - 1], y[i])
+
+assert frames["m00020_r0"]["user"][8] == 32313
+assert frames["m00020_r0_u"]["agent"][3] == 32313
+for channel in ("agent", "user"):
+    assert frames["m00048_r0"][channel][321:523] == [-1] * 202
+
+collision = select("conversations", "collisions",
+                   ["m02875_r0_cs"])["m02875_r0_cs"]
+a, b = collision["events"][:2]
+overlap = min(a["end"], b["end"]) - max(a["start"], b["start"])
+assert round(1000 * overlap) == 920
+```
+
+打印出的第一组是“事件、按端点算出的间隔、记录的抽样值”，第二组是“帧号、秒数、对方当前输入、自己上一帧、当前监督目标”。第 115 帧能看到当前标签为 −2，它将在 116 帧成为历史输入。若误将同一位置的 y 同时用作输入和目标，就把预测答案直接送给了模型。
 
 ## 5. 训练成本和公开范围
 
