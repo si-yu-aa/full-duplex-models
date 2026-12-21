@@ -182,33 +182,10 @@ OpenAI 在 2026 年将实时交互体系清晰拆分为两条 API 路线，外�
 
 ---
 
-## 六、 评测体系与实战选型指南
+## 六、 主流评测基准
 
-### 1. 2026 年评估 Live 模型的三大黄金标准
-
-传统 WER（词错误率）与 MOS（音质主观分）已无法衡量 Live 模型的真实水平，当前业内主要看四套核心基准：
+传统 WER（词错误率）与 MOS（音质主观分）不足以衡量实时交互模型的表现，当前业内主要使用以下四套基准：
 - **τ-Voice（τ-bench 2.0 / Full-Duplex-Bench）**：由 Sierra 等机构推动，在带口音、背景噪声与频繁打断的真实语音模拟环境下，考察多轮客服/零售/金融任务的 **pass@1 工具执行成功率**（Gemini 4 Live 高思考达 79.6%，GPT-Live-1.2 高后台推理档位达 89.1%–93.5%）。
-- **AudioAgentBench & ProactiveVideoQA**：分别成为评估“实时语音 Agent 端到端任务完成度”（GPT-Live-1.2 以 93.5% 位列 15 模型 #1）与“主动视频流理解/开口时机”（GPT-Live-1.2 52.3 / WEB+EGO 50.6 vs. Gemini 4 Live 49.8）的新焦点。
-- **Artificial Analysis Speech Agent Arena & S2S Index**：综合了盲测人类偏好（Elo）、首音延迟（TTFA）、语音推理与单位成本，清晰呈现“优化级联 vs. 原生 S2S”的真实体验差距。
-- **VoiceBench**：覆盖 40+ 模型的自动化评测集，涵盖指令遵循（IFEval）、数学逻辑、安全性（AdvBench）与真实对话偏好（WildVoice）。
-
-### 2. 场景化选型决策矩阵
-
-| 应用场景 | 首选推荐方案 | 选型核心理由 |
-| :--- | :--- | :--- |
-| **AI 智能眼镜 / 实时看屏与视觉助手** | **GPT-Live-1.2**、**Gemini 4 Live**（出海/生态）、**字节 SeedRealtime / 智谱 GLM-Realtime**（国内） | 原生音视频全双工/主动视觉（ProactiveVideoQA 与 Proactive Video）+ 低摩擦动态开关视频，直击穿戴与实时看屏痛点 |
-| **高复杂度的企业客服 / 电话外呼 Agent** | **GPT-Live-1.2（Client/Responses Delegation）**、**Qwen-Audio-3.1-Live**、**Cartesia Managed Agents**、**Amazon Nova 2.5 Sonic** | 前后端零权限解耦或高确定性工具调用，兼顾全双工不冷场、企业风控边界与可预测的分钟级成本 |
-| **极低延迟的垂直语音工具调用** | **Phonic-1.1**、**Gemini 4 Live**（调高 `thinking_level`） | 强调边听边决策或后台异步执行工具，同时保留对话自然度 |
-| **中文情感陪伴 / 社交 / 玩具与硬件** | **字节豆包/SeedRealtime**、**阶跃 StepAudio 3**、**智谱 GLM-Realtime**（出海可看 **Sesame**） | 中文韵律、情绪承接、方言、唱歌与副语言表现力断层领先 |
-| **端侧离线 / 车载 / 隐私敏感硬件** | **面壁 MiniCPM-o 4.5（9B）**、**NVIDIA PersonaPlex-7B**、**Kyutai Moshi** | 权重开源可本地部署，无云端隐私泄露与弱网延迟焦虑，且支持原生全双工 |
-| **跨国会议 / 实时同声传译** | **Gemini 4 Live Translate**、**GPT-Realtime-Translate** | 专精语种覆盖（70+ 语种）、首字延迟压至 2 秒内，且针对原声保留与防音色漂移做过专项优化 |
-| **需最强逻辑且已有自研 TTS/ASR 栈** | **ElevenAgents (Custom)** / **Mistral Voxtral 3** + **MiniMax Speech 2.8 Turbo** + 顶级文本推理模型 | 灵活插拔任意最强推理模型（如 Claude/GPT/Gemini 文本旗舰），可控性最高 |
-
----
-
-## 七、 迈向 2027：尚未解决的关键瓶颈与趋势
-
-1. **长时视听会话的内存与成本墙**：即便强如 Gemini 4 Live，当前单次纯音频会话仍受限于 15 分钟、视频流受限于 2 分钟。如何通过**流式视觉帧压缩（Token Merging）与分层长程情景记忆**实现“全天候戴着眼镜持续在线（Always-on）”，是 2027 年的头号攻坚点。
-2. **端云协同的分层 Live 架构**：未来硬件（手机、眼镜、车机）大概率走向“**端侧 7B–9B 全双工模型（如 MiniCPM-o / PersonaPlex 路线）负责 24 小时低功耗视听守望与 200ms 内即时回应 + 云端大参数思考模型负责复杂任务委派**”的混合形态。
-3. **多说话人鸡尾酒会问题（Cocktail Party Problem）**：目前绝大多数 Live 模型针对“一对一单人对话”优化极佳，但在 3 人以上线下会议或家庭客厅环境中，精准的声纹分离、分辨“是否在跟我说话”以及多人轮次礼仪仍是明显短板。
-4. **声音防伪与实时安全护栏**：随着 2,000+ 逼真音色与 3 秒零样本克隆普及，实时音频流中的 **SynthID 水印溯源**、低延迟实时越狱/欺诈拦截（Realtime Guardrails）将成为企业采购的硬性门槛。
+- **AudioAgentBench & ProactiveVideoQA**：分别评估实时语音 Agent 端到端任务完成度（GPT-Live-1.2 以 93.5% 位列 15 模型 #1）与主动视频流理解/开口时机（GPT-Live-1.2 52.3 / WEB+EGO 50.6 vs. Gemini 4 Live 49.8）。
+- **Artificial Analysis Speech Agent Arena & S2S Index**：汇总盲测人类偏好（Elo）、首音延迟（TTFA）、语音推理与单位成本，用于横向比较级联方案与原生 S2S 方案。
+- **VoiceBench**：覆盖 40+ 模型的自动化评测集，包含指令遵循（IFEval）、数学逻辑、安全性（AdvBench）与真实对话偏好（WildVoice）。
